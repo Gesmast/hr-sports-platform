@@ -84,7 +84,7 @@ export function LiveAnnouncementBar({
   animation = 'marquee',
   speed = 5,
   pauseOnHover = true,
-  backgroundColor = '#0A0A0A',
+  backgroundColor = '#1E40AF',
   textColor = '#FFFFFF',
   badgeBgColor = 'rgba(255, 255, 255, 0.2)',
   badgeTextColor = '#FFFFFF',

@@ -56,7 +56,7 @@ export function AnnouncementBar() {
     animation: 'marquee',
     speed: 5,
     pauseOnHover: true,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: '#1E40AF',
     textColor: '#FFFFFF',
     badgeBgColor: 'rgba(255, 255, 255, 0.2)',
     badgeTextColor: '#FFFFFF',
@@ -258,7 +258,8 @@ export function AnnouncementBar() {
   return (
     <div
       style={{
-        backgroundColor,
+        background: backgroundColor?.includes('gradient') ? backgroundColor : undefined,
+        backgroundColor: backgroundColor?.includes('gradient') ? undefined : backgroundColor,
         color: textColor,
         fontSize: calculatedFontSize,
         paddingTop: calculatedPaddingTop,

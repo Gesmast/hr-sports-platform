@@ -13,7 +13,7 @@ const defaultAnnouncementProps = {
   customTextSize: 12,
   paddingVertical: 'normal' as const,
   customPadding: 8,
-  backgroundColor: '#0A0A0A',
+  backgroundColor: '#1E40AF',
   textColor: '#FFFFFF',
   badgeBgColor: 'rgba(255, 255, 255, 0.2)',
   badgeTextColor: '#FFFFFF',
