@@ -157,6 +157,8 @@ function LoginFormContent() {
 
         if (error) {
           setLoginError(error.message);
+        } else if (data?.user && data.user.identities && data.user.identities.length === 0) {
+          setLoginError('An account with this email address already exists. Please log in or use Forgot Password.');
         } else {
           setOtpType('signup');
           setIsVerifyingOtp(true);
@@ -278,12 +280,11 @@ function LoginFormContent() {
     try {
       let error = null;
       if (otpType === 'signup') {
-        const res = await supabase.auth.signUp({
+        const { error: resendErr } = await supabase.auth.resend({
+          type: 'signup',
           email,
-          password,
-          options: { data: { full_name: displayName } },
         });
-        error = res.error;
+        error = resendErr;
       } else if (otpType === 'recovery') {
         const res = await supabase.auth.resetPasswordForEmail(email);
         error = res.error;
