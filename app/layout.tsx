@@ -60,6 +60,9 @@ export default function RootLayout({
     url: SITE_CONFIG.url,
     logo: `${SITE_CONFIG.url}/logo.png`,
     description: SITE_CONFIG.description,
+    publishingPrinciples: `${SITE_CONFIG.url}/terms-of-service`,
+    privacyPolicy: `${SITE_CONFIG.url}/privacy-policy`,
+    termsOfService: `${SITE_CONFIG.url}/terms-of-service`,
     address: {
       '@type': 'PostalAddress',
       streetAddress: SITE_CONFIG.address,
@@ -77,6 +80,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="scroll-smooth">
       <head>
+        <link rel="privacy-policy" href="https://thehrsports.com/privacy-policy" />
+        <link rel="terms-of-service" href="https://thehrsports.com/terms-of-service" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

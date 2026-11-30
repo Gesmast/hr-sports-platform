@@ -461,10 +461,25 @@ export const Footer: React.FC = () => {
             <TheHRSportsBanner className="w-full max-w-[1450px]" color="#000000" />
           </div>
 
+          {/* Quick legal & policy links visible without scrolling */}
+          <div className="pb-2 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-[11px] sm:text-xs font-mono text-zinc-600 z-20">
+            <Link href="/privacy-policy" className="hover:text-black underline underline-offset-4 transition-colors font-medium">
+              Privacy Policy
+            </Link>
+            <span className="text-zinc-400">•</span>
+            <Link href="/terms-of-service" className="hover:text-black underline underline-offset-4 transition-colors font-medium">
+              Terms of Service
+            </Link>
+            <span className="text-zinc-400">•</span>
+            <Link href="/shipping-and-returns" className="hover:text-black underline underline-offset-4 transition-colors font-medium">
+              Shipping &amp; Returns
+            </Link>
+          </div>
+
           {/* Scroll to reveal footer pill */}
           <div className="pb-1 sm:pb-3 md:pb-4 flex items-center justify-center">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2.5 rounded-full bg-black text-white text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest shadow-lg hover:scale-105 transition-transform">
-              <span>Scroll to reveal footer</span>
+              <span>Scroll to reveal full footer</span>
               <span className="animate-bounce font-mono">↓</span>
             </div>
           </div>

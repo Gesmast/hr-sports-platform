@@ -958,6 +958,8 @@ export const Header: React.FC = () => {
           { label: 'About', href: '/about' },
           { label: 'Contact', href: '/contact' },
           { label: 'FAQ', href: '/faq' },
+          { label: 'Privacy Policy', href: '/privacy-policy' },
+          { label: 'Terms of Service', href: '/terms-of-service' },
         ]}
         onOpenSignIn={() => setIsMobileNavOpen(false)}
         session={user}
