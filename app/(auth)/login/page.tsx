@@ -688,7 +688,7 @@ function LoginFormContent() {
                         <button
                           type="button"
                           onClick={() => setMode('forgot')}
-                          className="text-xs font-medium text-zinc-500 hover:text-blue-600 hover:underline cursor-pointer"
+                          className="text-xs font-medium text-blue-600 underline hover:text-blue-700 cursor-pointer"
                         >
                           Forgot Password?
                         </button>
