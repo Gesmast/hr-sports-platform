@@ -69,6 +69,9 @@ export interface TrustedByStripProps {
 export const TrustedByStrip: React.FC<TrustedByStripProps> = ({
   heading = 'TRUSTED BY',
 }) => {
+  // Hidden for now per user request (preserved in code, uncomment to restore)
+  return null;
+
   return (
     <section 
       aria-label="Trusted by companies" 

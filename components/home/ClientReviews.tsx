@@ -218,6 +218,9 @@ export const ClientReviews: React.FC<ClientReviewsProps> = ({
   // Visible slots spanning the full screen: -2, -1, 0, 1, 2
   const offsets = [-2, -1, 0, 1, 2];
 
+  // Hidden for now per user request (preserved in code, uncomment to restore)
+  return null;
+
   return (
     <section 
       ref={sectionRef}

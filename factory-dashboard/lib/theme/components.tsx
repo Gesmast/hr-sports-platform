@@ -776,6 +776,9 @@ export interface TrustedByStripProps {
 export function LiveTrustedByStrip({
   heading = 'TRUSTED BY SPORTS CLUBS, SCHOOLS & ATHLETIC BRANDS WORLDWIDE',
 }: TrustedByStripProps) {
+  // Hidden for now per user request (preserved in code, uncomment to restore)
+  return null;
+
   const brandNames = ['APEX TEAMWEAR', 'DUBLIN ATHLETIC', 'AEROCYCLE', 'NORDIC SPRINT', 'GULF FEDERATION', 'VANCE GRAPPLING'];
 
   return (
@@ -1030,6 +1033,9 @@ export function LiveClientReviews({
   review6Company = 'Gulf Sports Federation · UAE',
   review6Text = 'Reliable dispatch is everything for tournament deadlines. HR Sports delivered 2,500 custom sublimated kits a full week ahead of our kickoff.',
 }: ClientReviewsProps) {
+  // Hidden for now per user request (preserved in code, uncomment to restore)
+  return null;
+
   const reviews = [
     { name: review1Name, company: review1Company, text: review1Text },
     { name: review2Name, company: review2Company, text: review2Text },

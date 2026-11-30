@@ -120,10 +120,10 @@ export function DynamicHomeRenderer() {
     return (
       <>
         <Hero />
-        <TrustedByStrip />
+        {/* Hidden for now: <TrustedByStrip /> */}
         <HowWeWork />
         <ShipWorldwideGrid />
-        <ClientReviews />
+        {/* Hidden for now: <ClientReviews /> */}
         <SocialFollowSection />
         <HomeCTA />
       </>
@@ -174,7 +174,9 @@ export function DynamicHomeRenderer() {
             break;
 
           case 'TrustedByStrip':
-            innerContent = <TrustedByStrip key={key} heading={p.heading} />;
+            // Hidden for now per user request (uncomment to restore)
+            // innerContent = <TrustedByStrip key={key} heading={p.heading} />;
+            innerContent = null;
             break;
 
           case 'TheHRSportsBanner':
@@ -331,7 +333,9 @@ export function DynamicHomeRenderer() {
             break;
 
           case 'ClientReviews':
-            innerContent = <ClientReviews key={key} {...p} />;
+            // Hidden for now per user request (uncomment to restore)
+            // innerContent = <ClientReviews key={key} {...p} />;
+            innerContent = null;
             break;
 
           case 'HomeFAQSection':
