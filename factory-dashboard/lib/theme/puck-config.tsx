@@ -407,7 +407,7 @@ export const themeConfig: Config<ThemeComponentProps> = {
         speed: 5,
         pauseOnHover: true,
         height: 'normal',
-        backgroundColor: '#0A0A0A',
+        backgroundColor: '#1E40AF',
         textColor: '#FFFFFF',
         badgeBgColor: 'rgba(255, 255, 255, 0.2)',
         badgeTextColor: '#FFFFFF',
@@ -1534,7 +1534,7 @@ export const defaultThemeData: Data<ThemeComponentProps> = {
         customTextSize: 12,
         paddingVertical: 'normal',
         customPadding: 8,
-        backgroundColor: '#0A0A0A',
+        backgroundColor: '#1E40AF',
         textColor: '#FFFFFF',
         badgeBgColor: 'rgba(255, 255, 255, 0.2)',
         badgeTextColor: '#FFFFFF',
@@ -1622,6 +1622,7 @@ export const defaultThemeData: Data<ThemeComponentProps> = {
         overlayDarkness: 'subtle',
       },
     },
+    /* Hidden per user request:
     {
       type: 'TrustedByStrip',
       props: {
@@ -1629,6 +1630,7 @@ export const defaultThemeData: Data<ThemeComponentProps> = {
         heading: 'TRUSTED BY SPORTS CLUBS, SCHOOLS & ATHLETIC BRANDS WORLDWIDE',
       },
     },
+    */
     {
       type: 'HowWeWork',
       props: {
@@ -1662,6 +1664,7 @@ export const defaultThemeData: Data<ThemeComponentProps> = {
           'Custom sportswear, made for you and delivered straight to your door with fast, tracked delivery.',
       },
     },
+    /* Hidden per user request:
     {
       type: 'ClientReviews',
       props: {
@@ -1688,6 +1691,7 @@ export const defaultThemeData: Data<ThemeComponentProps> = {
         review6Text: 'Flawless embroidery on our crests and precision sublimation on team training vests. Hafeez and the team are master craftsmen.',
       },
     },
+    */
     {
       type: 'SocialFollowApp',
       props: {
