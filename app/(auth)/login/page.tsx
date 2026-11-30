@@ -444,12 +444,8 @@ function LoginFormContent() {
       {/* Royal Blue & Kinetic Cyan Fluid Wave Background */}
       <RoyalBlueWaveBackground />
 
-      {/* Top Header Bar (ClickUp Header Architecture) */}
-      <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between relative z-10">
-        <Link href="/" className="inline-flex items-center gap-2 group" title="HR Sports Home">
-          <Logo className="h-7 sm:h-8 w-auto text-zinc-900 group-hover:opacity-85 transition" />
-        </Link>
-
+      {/* Top Header Bar (ClickUp Header Architecture — Right Action Button) */}
+      <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-4 sm:pt-5 pb-1 flex items-center justify-end relative z-10">
         <div className="flex items-center gap-3 text-xs sm:text-sm">
           {!isVerifyingOtp && !isResettingPassword && (
             <>
@@ -479,7 +475,7 @@ function LoginFormContent() {
                 <button
                   type="button"
                   onClick={() => setMode('signin')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to Log in</span>
@@ -490,16 +486,16 @@ function LoginFormContent() {
         </div>
       </header>
 
-      {/* Main Centered Floating Card */}
-      <main className="w-full max-w-[440px] mx-auto px-4 my-auto py-8 relative z-10">
-        <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(30,58,138,0.12)] border border-zinc-100/80 p-7 sm:p-9 relative transition-all duration-300">
+      {/* Main Centered Floating Card — Shifted Upwards to Fit Viewport Instantly */}
+      <main className="w-full max-w-[440px] mx-auto px-4 mt-2 sm:mt-4 md:mt-6 mb-auto pb-6 relative z-10">
+        <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(30,58,138,0.12)] border border-zinc-100/80 p-6 sm:p-8 relative transition-all duration-300">
           
           {/* Card Header */}
-          <div className="text-center mb-6">
+          <div className="text-center mb-5">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
               {title}
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 mt-2 leading-relaxed max-w-xs mx-auto">
+            <p className="text-xs sm:text-sm text-zinc-500 mt-1.5 leading-relaxed max-w-xs mx-auto">
               {subtitle}
             </p>
           </div>
@@ -639,14 +635,14 @@ function LoginFormContent() {
                 <span>Continue with Google</span>
               </button>
 
-              <div className="relative flex items-center justify-center my-4">
+              <div className="relative flex items-center justify-center my-3">
                 <div className="border-t border-zinc-200 w-full" />
                 <span className="bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 relative">
                   OR
                 </span>
               </div>
 
-              <form onSubmit={handleAuth} className="space-y-4">
+              <form onSubmit={handleAuth} className="space-y-3.5">
                 {mode === 'signup' && (
                   <div>
                     <label className="block text-xs font-bold text-zinc-700 mb-1.5">
@@ -776,7 +772,7 @@ function LoginFormContent() {
         </div>
 
         {/* Discreet Legal Footer (Google OAuth Compliance) */}
-        <p className="text-[11px] text-zinc-400 text-center mt-6 leading-relaxed">
+        <p className="text-[11px] text-zinc-400 text-center mt-3.5 leading-relaxed">
           Protected by reCAPTCHA. Google{' '}
           <Link href="/privacy-policy" className="underline hover:text-zinc-600">
             Privacy Policy
@@ -800,9 +796,6 @@ function LoginFormContent() {
           <span>Help</span>
         </Link>
       </div>
-
-      {/* Bottom spacer */}
-      <footer className="w-full text-center py-4 relative z-10" />
     </div>
   );
 }
