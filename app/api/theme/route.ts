@@ -115,12 +115,14 @@ export async function GET(req: NextRequest) {
             ...item.props,
           };
         } else if (item && (item.type === 'AnnouncementBar' || item.type === 'LiveAnnouncementBar')) {
+          const bg = item.props?.backgroundColor;
           item.props = {
             textSize: 'xs',
             customTextSize: 12,
             paddingVertical: 'normal',
             customPadding: 8,
             ...item.props,
+            backgroundColor: (!bg || bg === '#0A0A0A' || bg === '#000000') ? '#1E40AF' : bg,
           };
         } else if (item && item.type === 'ClientReviews') {
           item.props = {
@@ -152,9 +154,11 @@ export async function GET(req: NextRequest) {
         (item: any) => item.type === 'AnnouncementBar' || item.type === 'LiveAnnouncementBar'
       );
       if (barItem && barItem.props) {
+        const bg = barItem.props.backgroundColor;
         announcementProps = {
           ...defaultAnnouncementProps,
           ...barItem.props,
+          backgroundColor: (!bg || bg === '#0A0A0A' || bg === '#000000') ? '#1E40AF' : bg,
         };
       }
     }

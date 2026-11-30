@@ -555,12 +555,14 @@ function normalizeThemeData(themeData: any, pageId: string) {
           ...item.props,
         };
       } else if (item && (item.type === 'AnnouncementBar' || item.type === 'LiveAnnouncementBar')) {
+        const bg = item.props?.backgroundColor;
         item.props = {
           textSize: 'xs',
           customTextSize: 12,
           paddingVertical: 'normal',
           customPadding: 8,
           ...item.props,
+          backgroundColor: (!bg || bg === '#0A0A0A' || bg === '#000000') ? '#1E40AF' : bg,
         };
       } else if (item && (item.type === 'HeaderNav' || item.type === 'LiveHeaderNav')) {
         item.props = {
