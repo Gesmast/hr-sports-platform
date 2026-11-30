@@ -2,27 +2,23 @@
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Loader2,
   Eye,
   EyeOff,
-  ShieldCheck,
   Mail,
   Lock,
   User,
   CheckCircle2,
-  Sparkles,
-  Layers,
-  ArrowRight,
+  HelpCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { SITE_CONFIG } from '@/lib/constants';
-import { FabricBackground } from '@/components/auth/FabricBackground';
+import { Logo } from '@/components/shared/Logo';
+import { RoyalBlueWaveBackground } from '@/components/auth/RoyalBlueWaveBackground';
 
-type AuthMode = 'options' | 'signin' | 'signup' | 'forgot';
+type AuthMode = 'signin' | 'signup' | 'forgot';
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
@@ -30,9 +26,9 @@ function LoginFormContent() {
 
   const initialModeParam = searchParams.get('mode');
   const initialMode: AuthMode =
-    initialModeParam === 'signup' || initialModeParam === 'signin' || initialModeParam === 'forgot'
+    initialModeParam === 'signup' || initialModeParam === 'forgot'
       ? initialModeParam
-      : 'options';
+      : 'signin';
 
   const redirectTo = searchParams.get('redirectTo') || searchParams.get('redirect') || '/portal';
 
@@ -131,7 +127,7 @@ function LoginFormContent() {
 
     // Basic validation
     if (!email.includes('@')) {
-      setEmailError('Please enter a valid business or club email address.');
+      setEmailError('Please enter a valid email address.');
       setLoading(false);
       return;
     }
@@ -162,7 +158,6 @@ function LoginFormContent() {
         if (error) {
           setLoginError(error.message);
         } else {
-          // Transition to 6-digit OTP verification screen
           setOtpType('signup');
           setIsVerifyingOtp(true);
           setOtpValues(['', '', '', '', '', '']);
@@ -185,12 +180,11 @@ function LoginFormContent() {
             setLoginError(error.message);
           }
         } else {
-          // Trigger successful animated screen
           setIsAnimatingSuccess(true);
           setTimeout(() => {
             router.push(redirectTo);
             router.refresh();
-          }, 2000);
+          }, 1800);
         }
       } else {
         // Forgot password mode
@@ -244,9 +238,8 @@ function LoginFormContent() {
           setTimeout(() => {
             router.push(redirectTo);
             router.refresh();
-          }, 2000);
+          }, 1800);
         } else {
-          // Recovery: proceed to set new password
           setIsVerifyingOtp(false);
           setIsResettingPassword(true);
         }
@@ -366,7 +359,7 @@ function LoginFormContent() {
         setTimeout(() => {
           router.push(redirectTo);
           router.refresh();
-        }, 2000);
+        }, 1800);
       }
     } catch (err: any) {
       setLoginError(err?.message || 'Error updating password.');
@@ -375,18 +368,18 @@ function LoginFormContent() {
     }
   };
 
-  // Dynamic Titles & Subtitles
+  // Approved Titles & Subtitles (Zero Buzzwords)
   const getTitles = () => {
     if (isVerifyingOtp) {
       if (otpType === 'signup') {
         return {
           title: 'Verify Your Email',
-          subtitle: `Enter the 6-digit verification code dispatched to ${email}.`,
+          subtitle: `Enter the 6-digit verification code sent to ${email}.`,
         };
       } else if (otpType === 'email') {
         return {
           title: 'Security Login Code',
-          subtitle: `Enter the 6-digit one-time access code sent to ${email}.`,
+          subtitle: `Enter the 6-digit code sent to ${email}.`,
         };
       } else {
         return {
@@ -399,51 +392,45 @@ function LoginFormContent() {
     if (isResettingPassword) {
       return {
         title: 'Set New Password',
-        subtitle: 'Enter a secure password for your HR Sports client portal account.',
-      };
-    }
-
-    if (mode === 'signin') {
-      return {
-        title: 'Client Portal Sign In',
-        subtitle: 'Access your active apparel orders, tech pack approvals, and shipment tracking.',
+        subtitle: 'Enter a secure password for your account.',
       };
     }
 
     if (mode === 'signup') {
       return {
-        title: 'Create Client Account',
-        subtitle: 'Register to manage bulk sportswear manufacturing, request instant quotes, and track production.',
+        title: 'Create an account',
+        subtitle: 'Register to start placing orders and tracking production.',
       };
     }
 
     if (mode === 'forgot') {
       return {
-        title: 'Password Recovery',
-        subtitle: 'Enter your registered work email to receive a secure password recovery code.',
+        title: 'Reset Password',
+        subtitle: 'Enter your email address to receive a recovery code.',
       };
     }
 
+    // Default Approved Heading & Subheading
     return {
-      title: 'Welcome to HR Sports',
-      subtitle: 'Official OEM athletic apparel & custom sportswear manufacturing portal.',
+      title: 'Welcome back!',
+      subtitle: 'Access and track your orders and inquiries.',
     };
   };
 
   // Render Full Screen Animated Success Screen
   if (isAnimatingSuccess) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-2xl text-white select-none">
-        <div className="max-w-md w-full mx-4 p-10 bg-zinc-950/90 border border-white/10 rounded-3xl text-center shadow-2xl relative overflow-hidden">
-          <div className="w-16 h-16 bg-white/10 rounded-2xl border border-white/20 flex items-center justify-center mx-auto mb-6 text-emerald-400">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xl text-white select-none">
+        <div className="max-w-md w-full mx-4 p-8 sm:p-10 bg-white text-zinc-900 rounded-3xl text-center shadow-2xl relative overflow-hidden border border-zinc-100">
+          <div className="w-16 h-16 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-center mx-auto mb-5 text-blue-600">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight mb-2">Authenticated Successfully</h2>
-          <p className="text-zinc-400 text-sm leading-relaxed mb-8">
-            Loading your production pipeline and client orders...
+          <h2 className="text-2xl font-extrabold tracking-tight mb-2">Authenticated</h2>
+          <p className="text-zinc-500 text-sm leading-relaxed mb-6">
+            Loading your portal dashboard...
           </p>
-          <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden mx-auto">
-            <div className="h-full bg-white rounded-full animate-pulse w-full" />
+          <div className="w-40 h-1.5 bg-zinc-100 rounded-full overflow-hidden mx-auto">
+            <div className="h-full bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full animate-pulse w-full" />
           </div>
         </div>
       </div>
@@ -453,63 +440,79 @@ function LoginFormContent() {
   const { title, subtitle } = getTitles();
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between items-center py-8 px-4 font-sans antialiased overflow-x-hidden selection:bg-white selection:text-black">
-      {/* Interactive Athletic Textile Background (Silky Wave Canvas) */}
-      <FabricBackground initialFabric="aerovent" showControls={true} />
+    <div className="min-h-screen relative flex flex-col justify-between font-sans antialiased selection:bg-blue-600 selection:text-white">
+      {/* Royal Blue & Kinetic Cyan Fluid Wave Background */}
+      <RoyalBlueWaveBackground />
 
-      {/* Top Header Brand Navigation */}
-      <div className="w-full max-w-5xl mx-auto flex items-center justify-between relative z-10 pt-2">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-xl border border-white/10 text-white/80 hover:text-white transition-all text-xs font-mono tracking-wider uppercase group"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to Factory Site</span>
+      {/* Top Header Bar (ClickUp Header Architecture) */}
+      <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between relative z-10">
+        <Link href="/" className="inline-flex items-center gap-2 group" title="HR Sports Home">
+          <Logo className="h-7 sm:h-8 w-auto text-zinc-900 group-hover:opacity-85 transition" />
         </Link>
 
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-300">
-            Production Node Active
-          </span>
+        <div className="flex items-center gap-3 text-xs sm:text-sm">
+          {!isVerifyingOtp && !isResettingPassword && (
+            <>
+              {mode === 'signin' ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500 hidden sm:inline">Don&apos;t have an account?</span>
+                  <button
+                    type="button"
+                    onClick={() => setMode('signup')}
+                    className="px-4 py-2 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/20 transition-all cursor-pointer"
+                  >
+                    Sign up
+                  </button>
+                </div>
+              ) : mode === 'signup' ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500 hidden sm:inline">Already have an account?</span>
+                  <button
+                    type="button"
+                    onClick={() => setMode('signin')}
+                    className="px-4 py-2 rounded-xl font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMode('signin')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Log in</span>
+                </button>
+              )}
+            </>
+          )}
         </div>
-      </div>
+      </header>
 
-      {/* Main Centered Executive Login Card */}
-      <div className="w-full max-w-[440px] my-auto relative z-10 pt-4 pb-8">
-        <div className="bg-white/95 dark:bg-zinc-950/90 backdrop-blur-2xl border border-black/10 dark:border-white/15 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.35)] p-7 sm:p-9 relative overflow-hidden transition-all duration-300">
+      {/* Main Centered Floating Card */}
+      <main className="w-full max-w-[440px] mx-auto px-4 my-auto py-8 relative z-10">
+        <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(30,58,138,0.12)] border border-zinc-100/80 p-7 sm:p-9 relative transition-all duration-300">
           
-          {/* Subtle Top Accent Sheen */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-
-          {/* Brand Emblem & Header */}
+          {/* Card Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-black dark:bg-white text-white dark:text-black shadow-lg mb-3">
-              <span className="font-black text-xl tracking-tighter">HR</span>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-300 font-bold mb-2">
-              <Layers className="w-3 h-3" />
-              <span>OEM Client Portal</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
               {title}
             </h1>
-            <p className="text-xs sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed max-w-sm mx-auto">
+            <p className="text-xs sm:text-sm text-zinc-500 mt-2 leading-relaxed max-w-xs mx-auto">
               {subtitle}
             </p>
           </div>
 
           {/* Feedback Banners */}
           {loginError && (
-            <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-medium leading-relaxed">
+            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium leading-relaxed">
               {loginError}
             </div>
           )}
           {generalMessage && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
               <span>{generalMessage}</span>
             </div>
           )}
@@ -518,7 +521,7 @@ function LoginFormContent() {
           {isVerifyingOtp && (
             <form onSubmit={handleVerifyOtp} className="space-y-6">
               <div className="space-y-2">
-                <label className="block text-[11px] font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider text-center">
+                <label className="block text-xs font-bold text-zinc-700 text-center">
                   6-Digit Verification Code
                 </label>
                 <div className="flex justify-between gap-2 max-w-xs mx-auto py-2">
@@ -530,14 +533,12 @@ function LoginFormContent() {
                       }}
                       type="text"
                       inputMode="numeric"
-                      pattern="[0-9]*"
                       maxLength={1}
                       value={digit}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                       onPaste={handleOtpPaste}
-                      className="w-11 h-13 text-center text-xl font-bold font-mono bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 dark:focus:ring-white/20 outline-none text-zinc-900 dark:text-white transition-all shadow-inner"
-                      disabled={loading}
+                      className="w-11 h-12 text-center text-lg font-bold rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 outline-none transition"
                       autoFocus={idx === 0}
                     />
                   ))}
@@ -546,81 +547,76 @@ function LoginFormContent() {
 
               <button
                 type="submit"
-                disabled={loading || otpValues.join('').length < 6}
-                className="w-full py-3.5 px-4 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                disabled={loading}
+                className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm & Authenticate'}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify Code'}
               </button>
 
-              <div className="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center justify-between text-xs pt-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsVerifyingOtp(false);
-                    setOtpValues(['', '', '', '', '', '']);
-                  }}
-                  className="hover:underline cursor-pointer"
+                  onClick={() => setIsVerifyingOtp(false)}
+                  className="text-zinc-500 hover:text-zinc-800 cursor-pointer"
                 >
-                  Change Email
+                  ← Back
                 </button>
                 <button
                   type="button"
                   onClick={handleResendOtp}
                   disabled={resendCooldown > 0 || loading}
-                  className="font-semibold text-zinc-900 dark:text-white hover:underline disabled:opacity-50 cursor-pointer"
+                  className="font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-40 cursor-pointer"
                 >
-                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Code'}
+                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
                 </button>
               </div>
             </form>
           )}
 
-          {/* ── 2. Password Reset Form ───────────────────────────────── */}
+          {/* ── 2. Password Reset Form ──────────────────────────────── */}
           {isResettingPassword && (
             <form onSubmit={handleSaveNewPassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  New Password
-                </label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">New Password</label>
                 <div className="relative">
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white text-sm focus:border-black dark:focus:border-white outline-none pr-10"
+                    className="w-full px-4 pr-11 py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-sm outline-none transition"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 cursor-pointer"
                   >
                     {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                {passwordError && <p className="text-red-500 text-xs mt-1">{passwordError}</p>}
+                {passwordError && <p className="text-red-500 text-xs mt-1.5">{passwordError}</p>}
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-4 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save New Password & Enter'}
               </button>
             </form>
           )}
 
-          {/* ── 3. Options Mode (Initial Landing) ─────────────────────── */}
-          {!isVerifyingOtp && !isResettingPassword && mode === 'options' && (
+          {/* ── 3. Main Form (Signin / Signup / Forgot) ────────────────── */}
+          {!isVerifyingOtp && !isResettingPassword && (
             <div className="space-y-4">
               {/* Google OAuth Button */}
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl font-semibold text-xs text-zinc-900 dark:text-white transition duration-200 cursor-pointer disabled:opacity-50 shadow-sm"
+                className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-xl font-semibold text-xs sm:text-sm text-zinc-700 transition duration-150 cursor-pointer disabled:opacity-50 shadow-sm"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
@@ -643,176 +639,170 @@ function LoginFormContent() {
                 <span>Continue with Google</span>
               </button>
 
-              <div className="relative flex items-center justify-center my-3">
-                <div className="border-t border-zinc-200 dark:border-zinc-800 w-full" />
-                <span className="bg-white dark:bg-zinc-950 px-3 text-[10px] font-mono uppercase tracking-widest text-zinc-400 relative">
-                  Or corporate account
+              <div className="relative flex items-center justify-center my-4">
+                <div className="border-t border-zinc-200 w-full" />
+                <span className="bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 relative">
+                  OR
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setMode('signin')}
-                className="w-full py-3 px-4 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Mail className="w-4 h-4" />
-                <span>Sign In with Email</span>
-              </button>
+              <form onSubmit={handleAuth} className="space-y-4">
+                {mode === 'signup' && (
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
+                      Your Name / Organization
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                      <input
+                        type="text"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="John Doe"
+                        className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
 
-              <button
-                type="button"
-                onClick={() => setMode('signup')}
-                className="w-full py-2.5 px-4 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold text-xs rounded-xl transition cursor-pointer"
-              >
-                Register New Client Account
-              </button>
-            </div>
-          )}
-
-          {/* ── 4. Sign In / Sign Up / Forgot Form ───────────────────── */}
-          {!isVerifyingOtp && !isResettingPassword && mode !== 'options' && (
-            <form onSubmit={handleAuth} className="space-y-4">
-              {mode === 'signup' && (
                 <div>
-                  <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Your Name / Organization
+                  <label className="block text-xs font-bold text-zinc-700 mb-1.5">
+                    Email address
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                     <input
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="e.g. John Doe (Apex Club)"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs sm:text-sm focus:border-black dark:focus:border-white outline-none"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
                       required
                     />
                   </div>
+                  {emailError && <p className="text-red-500 text-xs mt-1.5">{emailError}</p>}
                 </div>
-              )}
 
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Corporate / Team Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="buyer@yourclub.com"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs sm:text-sm focus:border-black dark:focus:border-white outline-none"
-                    required
-                  />
-                </div>
-                {emailError && <p className="text-red-500 text-xs mt-1">{emailError}</p>}
-              </div>
-
-              {mode !== 'forgot' && (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">Password</label>
-                    {mode === 'signin' && (
+                {mode !== 'forgot' && (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-bold text-zinc-700">Password</label>
+                      {mode === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => setMode('forgot')}
+                          className="text-xs font-medium text-zinc-500 hover:text-blue-600 hover:underline cursor-pointer"
+                        >
+                          Forgot Password?
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Minimum 6 characters"
+                        className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
+                        required
+                      />
                       <button
                         type="button"
-                        onClick={() => setMode('forgot')}
-                        className="text-[11px] font-medium text-zinc-500 hover:text-black dark:hover:text-white hover:underline cursor-pointer"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 cursor-pointer"
                       >
-                        Forgot password?
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
-                    )}
+                    </div>
+                    {passwordError && <p className="text-red-500 text-xs mt-1.5">{passwordError}</p>}
                   </div>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs sm:text-sm focus:border-black dark:focus:border-white outline-none"
-                      required
-                    />
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 hover:shadow-lg hover:shadow-blue-500/35 active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-2"
+                >
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : mode === 'signin' ? (
+                    'Log In'
+                  ) : mode === 'signup' ? (
+                    'Create Account'
+                  ) : (
+                    'Send Recovery Code'
+                  )}
+                </button>
+              </form>
+
+              {/* Mode Switching Helper */}
+              <div className="pt-2 text-center text-xs text-zinc-500">
+                {mode === 'signin' ? (
+                  <span>
+                    Don&apos;t have an account?{' '}
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                      onClick={() => setMode('signup')}
+                      className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      Sign up
                     </button>
-                  </div>
-                  {passwordError && <p className="text-red-500 text-xs mt-1">{passwordError}</p>}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 px-4 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-2"
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : mode === 'signin' ? (
-                  <>
-                    <span>Enter Production Portal</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
+                  </span>
                 ) : mode === 'signup' ? (
-                  <>
-                    <span>Continue & Send 6-Digit OTP</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
+                  <span>
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => setMode('signin')}
+                      className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                    >
+                      Log in
+                    </button>
+                  </span>
                 ) : (
-                  'Send Recovery Code'
+                  <button
+                    type="button"
+                    onClick={() => setMode('signin')}
+                    className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                  >
+                    Back to Log in
+                  </button>
                 )}
-              </button>
-
-              <div className="text-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setMode('options')}
-                  className="inline-flex items-center text-xs text-zinc-500 hover:text-black dark:hover:text-white hover:underline cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-                  Back to login options
-                </button>
               </div>
-            </form>
+            </div>
           )}
-
-          {/* Legal micro-copy */}
-          <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-800 text-center">
-            <p className="text-[10px] text-zinc-500 leading-relaxed">
-              By accessing the portal, you agree to our{' '}
-              <Link href="/terms-of-service" className="underline hover:text-black dark:hover:text-white">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy-policy" className="underline hover:text-black dark:hover:text-white">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          </div>
         </div>
-      </div>
 
-      {/* Bottom Footer Details */}
-      <div className="w-full max-w-md mx-auto text-center text-xs font-mono text-zinc-400 relative z-10 pb-1">
-        <div className="flex items-center justify-center gap-6">
-          <Link href="/contact" className="hover:underline hover:text-white transition-colors">
-            Factory Support
-          </Link>
-          <span className="text-zinc-600">•</span>
-          <Link href="/privacy-policy" className="hover:underline hover:text-white transition-colors">
+        {/* Discreet Legal Footer (Google OAuth Compliance) */}
+        <p className="text-[11px] text-zinc-400 text-center mt-6 leading-relaxed">
+          Protected by reCAPTCHA. Google{' '}
+          <Link href="/privacy-policy" className="underline hover:text-zinc-600">
             Privacy Policy
-          </Link>
-          <span className="text-zinc-600">•</span>
-          <Link href="/terms-of-service" className="hover:underline hover:text-white transition-colors">
+          </Link>{' '}
+          and{' '}
+          <Link href="/terms-of-service" className="underline hover:text-zinc-600">
             Terms of Service
-          </Link>
-        </div>
+          </Link>{' '}
+          apply.
+        </p>
+      </main>
+
+      {/* Floating Help Pill (ClickUp Style) */}
+      <div className="fixed bottom-6 right-6 z-20 hidden sm:block">
+        <Link
+          href="/contact"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white text-zinc-700 hover:text-zinc-900 border border-zinc-200/80 shadow-lg text-xs font-semibold backdrop-blur-md transition-all hover:scale-105 active:scale-95"
+          title="Contact Customer Support"
+        >
+          <HelpCircle className="w-4 h-4 text-blue-600" />
+          <span>Help</span>
+        </Link>
       </div>
+
+      {/* Bottom spacer */}
+      <footer className="w-full text-center py-4 relative z-10" />
     </div>
   );
 }
@@ -821,8 +811,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-black">
-          <Loader2 className="w-8 h-8 animate-spin text-white" />
+        <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC]">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
         </div>
       }
     >
