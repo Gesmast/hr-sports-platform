@@ -2313,7 +2313,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
               <div className={`grid grid-cols-1 ${lookingFor === 'Custom Sportswear' || lookingFor === 'Uniform' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4 items-start transition-all duration-200`}>
                 {/* Searchable Country Dropdown with SVG Flags */}
                 <div className="relative">
-                  <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-white mb-1.5 whitespace-nowrap">
+                  <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-ink mb-1.5 whitespace-nowrap">
                     Country
                   </label>
                   <button
@@ -2394,9 +2394,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
                 {/* What are you looking for? Field */}
                 <div className="relative">
-                  <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                  <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                     <span>What are you looking for?</span>
-                    <span className="text-red-400 font-bold ml-1">*</span>
+                    <span className="text-red-600 font-bold ml-1">*</span>
                   </label>
                   <div className="relative">
                     <select
@@ -2433,7 +2433,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     <ChevronDown className="w-4 h-4 text-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                   </div>
                   {errors.lookingFor?.message && (
-                    <p className="mt-1 text-xs text-red-400 font-medium">{errors.lookingFor.message}</p>
+                    <p className="mt-1 text-xs text-red-600 font-medium">{errors.lookingFor.message}</p>
                   )}
                 </div>
 
@@ -2447,9 +2447,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     transition={{ duration: 0.2 }}
                     className="relative"
                   >
-                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-white mb-1.5 whitespace-nowrap">
+                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-ink mb-1.5 whitespace-nowrap">
                       <span>Select Sport</span>
-                      <span className="text-red-400 font-bold ml-1">*</span>
+                      <span className="text-red-600 font-bold ml-1">*</span>
                     </label>
                     <div className="relative">
                       <select
@@ -2478,7 +2478,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       <ChevronDown className="w-4 h-4 text-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                     </div>
                     {errors.sport?.message && (
-                      <p className="mt-1 text-xs text-red-400 font-medium">{errors.sport.message}</p>
+                      <p className="mt-1 text-xs text-red-600 font-medium">{errors.sport.message}</p>
                     )}
                   </motion.div>
                 )}
@@ -2492,9 +2492,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     transition={{ duration: 0.2 }}
                     className="relative"
                   >
-                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-white mb-1.5 whitespace-nowrap">
+                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wider font-bold text-ink mb-1.5 whitespace-nowrap">
                       <span>Type of Uniform</span>
-                      <span className="text-red-400 font-bold ml-1">*</span>
+                      <span className="text-red-600 font-bold ml-1">*</span>
                     </label>
                     <div className="relative">
                       <select
@@ -2522,7 +2522,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       <ChevronDown className="w-4 h-4 text-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                     </div>
                     {errors.uniform_type?.message && (
-                      <p className="mt-1 text-xs text-red-400 font-medium">{errors.uniform_type.message}</p>
+                      <p className="mt-1 text-xs text-red-600 font-medium">{errors.uniform_type.message}</p>
                     )}
                   </motion.div>
                 )}
@@ -2706,18 +2706,18 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   <div className="flex items-center justify-between pb-1 border-b border-border/60">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-burgundy" />
-                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-white flex items-center gap-1.5">
-                        <Shirt className="w-3.5 h-3.5 text-zinc-300" />
+                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-ink flex items-center gap-1.5">
+                        <Shirt className="w-3.5 h-3.5 text-zinc-600" />
                         {lookingFor === 'Uniform' ? 'Uniform Top' : lookingFor === 'Merch' ? 'Merch Top' : 'Top'}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-zinc-400 font-semibold">Upper Garment</span>
+                    <span className="text-[11px] font-mono text-zinc-500 font-semibold">Upper Garment</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {/* Shirt Type */}
                     <div className="relative">
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Shirt Type *</span>
                       </label>
                       <div className="relative">
@@ -2743,7 +2743,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
                     {/* Neck Style */}
                     <div className="relative">
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Neck Style *</span>
                       </label>
                       <div className="relative">
@@ -2769,7 +2769,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
                     {/* Arm Style */}
                     <div className="relative">
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Arm Style *</span>
                       </label>
                       <div className="relative">
@@ -2802,18 +2802,18 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   <div className="flex items-center justify-between pb-1 border-b border-border/60">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-burgundy" />
-                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-white flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-zinc-300" />
+                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-ink flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5 text-zinc-600" />
                         {lookingFor === 'Uniform' ? 'Uniform Bottom' : lookingFor === 'Merch' ? 'Merch Bottom' : 'Bottom'}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-zinc-400 font-semibold">Lower Garment</span>
+                    <span className="text-[11px] font-mono text-zinc-500 font-semibold">Lower Garment</span>
                   </div>
 
                   <div className={`grid grid-cols-1 ${trouserMethod === 'Cut & Sew' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4`}>
                     {/* Manufacturing Method */}
                     <div className="relative">
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Manufacturing Method *</span>
                       </label>
                       <div className="relative">
@@ -2840,7 +2840,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     {/* Cut & Sew Detail (Only if Cut & Sew) */}
                     {trouserMethod === 'Cut & Sew' && (
                       <div className="relative animate-in fade-in duration-150">
-                        <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                        <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                           <span>Cut & Sew Method *</span>
                         </label>
                         <div className="relative">
@@ -2867,7 +2867,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
                     {/* Pocket Design */}
                     <div className="relative">
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Pocket Design *</span>
                       </label>
                       <div className="relative">
@@ -2898,7 +2898,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {/* Cargo Pockets */}
                         <div className="relative">
-                          <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                          <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                             <span>Uniform Pockets *</span>
                           </label>
                           <div className="relative">
@@ -2924,7 +2924,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
                         {/* Back Pockets */}
                         <div className="relative">
-                          <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                          <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                             <span>Back Pockets *</span>
                           </label>
                           <div className="relative">
@@ -2948,7 +2948,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                         {/* Back Pocket Type Detail */}
                         {hasBackPockets === 'Yes' && (
                           <div className="relative animate-in fade-in duration-200">
-                            <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                            <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                               <span>Back Pocket Style *</span>
                             </label>
                             <input
@@ -2971,18 +2971,18 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 <div className="flex items-center justify-between pb-1 border-b border-border/60">
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-burgundy" />
-                    <span className="text-xs font-mono uppercase tracking-wider font-bold text-white flex items-center gap-1.5">
-                      <Palette className="w-3.5 h-3.5 text-zinc-300" />
+                    <span className="text-xs font-mono uppercase tracking-wider font-bold text-ink flex items-center gap-1.5">
+                      <Palette className="w-3.5 h-3.5 text-zinc-600" />
                       Fabric & Material
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-zinc-400 font-semibold">Two-Level Selection</span>
+                  <span className="text-[11px] font-mono text-zinc-500 font-semibold">Two-Level Selection</span>
                 </div>
 
                 <div className={`grid grid-cols-1 ${fabricFamily ? 'sm:grid-cols-2' : 'sm:grid-cols-1'} gap-4 items-start transition-all duration-200`}>
                   {/* Level 1: Fabric Family */}
                   <div className="relative">
-                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                    <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                       <span>Fabric Family *</span>
                     </label>
                     <div className="relative">
@@ -3013,7 +3013,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       <ChevronDown className="w-4 h-4 text-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                     </div>
                     {errors.fabric_family?.message && (
-                      <p className="mt-1 text-xs text-red-400 font-medium">{errors.fabric_family.message}</p>
+                      <p className="mt-1 text-xs text-red-600 font-medium">{errors.fabric_family.message}</p>
                     )}
                   </div>
 
@@ -3026,7 +3026,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       transition={{ duration: 0.2 }}
                       className="relative"
                     >
-                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-white mb-1.5 whitespace-nowrap">
+                      <label className="h-5 flex items-center text-xs font-mono uppercase tracking-wide font-bold text-ink mb-1.5 whitespace-nowrap">
                         <span>Fabric Type ({fabricFamily}) *</span>
                       </label>
                       <div className="relative">
@@ -3055,7 +3055,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                         <ChevronDown className="w-4 h-4 text-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                       </div>
                       {errors.fabric_type?.message && (
-                        <p className="mt-1 text-xs text-red-400 font-medium">{errors.fabric_type.message}</p>
+                        <p className="mt-1 text-xs text-red-600 font-medium">{errors.fabric_type.message}</p>
                       )}
                     </motion.div>
                   )}
@@ -3068,8 +3068,8 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-2">
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="w-2 h-2 rounded-full bg-burgundy shrink-0" />
-                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                        <Ruler className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+                      <span className="text-xs font-mono uppercase tracking-wider font-bold text-ink flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <Ruler className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
                         <span>Size Breakdown (Pieces per Size)</span>
                       </span>
                     </div>
@@ -3408,7 +3408,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
             {/* QUESTION 1: DO YOU HAVE A LOGO? */}
             {/* ========================================================================= */}
             <div className="p-5 bg-surface border-hairline border-border rounded-2xl space-y-4">
-              <h4 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              <h4 className="text-base sm:text-lg font-bold text-ink tracking-tight">
                 Do you have a logo?
               </h4>
 
@@ -3572,7 +3572,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 transition={{ duration: 0.25 }}
                 className="p-5 bg-surface border-hairline border-border rounded-2xl space-y-4"
               >
-                <h4 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                <h4 className="text-base sm:text-lg font-bold text-ink tracking-tight">
                   Do you already have a design, or would you like us to create one for you?
                 </h4>
 
