@@ -1835,7 +1835,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
               Thank You for Your Inquiry
             </h3>
             <p className="text-sm text-muted max-w-lg mx-auto leading-relaxed">
-              Your manufacturing specifications have been registered with our production department. Our CAD patternmakers and costing specialists are reviewing your design and sizing requirements.
+              Thanks! We&apos;ve sent your order details to our production team. They&apos;re now checking your design and sizes, and we&apos;ll be in touch soon.
             </p>
           </div>
 
