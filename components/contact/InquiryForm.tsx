@@ -3412,7 +3412,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 Do you have a logo?
               </h4>
 
-              {/* Red & White Selectable Cards */}
+              {/* Selectable Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* YES CARD */}
                 <button
@@ -3423,14 +3423,16 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   }}
                   className={`p-4 rounded-xl text-left transition-all flex items-center gap-3.5 cursor-pointer ${
                     hasLogo === 'yes'
-                      ? 'bg-burgundy border-2 border-white ring-2 ring-burgundy/40 shadow-md'
-                      : 'bg-burgundy/85 hover:bg-burgundy border-2 border-transparent text-white'
+                      ? 'bg-blue-50/50 border-2 border-[#1E40AF] ring-2 ring-[#1E40AF]/15 shadow-sm text-ink'
+                      : 'bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 text-ink shadow-2xs'
                   }`}
                 >
-                  <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-2xs">
-                    {hasLogo === 'yes' && <div className="w-2.5 h-2.5 rounded-full bg-black" />}
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    hasLogo === 'yes' ? 'bg-[#1E40AF] border border-[#1E40AF]' : 'bg-white border border-slate-300'
+                  }`}>
+                    {hasLogo === 'yes' && <div className="w-2 h-2 rounded-full bg-white" />}
                   </div>
-                  <div className="text-sm font-bold text-white whitespace-nowrap">
+                  <div className="text-sm font-bold text-ink whitespace-nowrap">
                     Yes, I have a logo
                   </div>
                 </button>
@@ -3448,14 +3450,16 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   }}
                   className={`p-4 rounded-xl text-left transition-all flex items-center gap-3.5 cursor-pointer ${
                     hasLogo === 'no'
-                      ? 'bg-burgundy border-2 border-white ring-2 ring-burgundy/40 shadow-md'
-                      : 'bg-burgundy/85 hover:bg-burgundy border-2 border-transparent text-white'
+                      ? 'bg-blue-50/50 border-2 border-[#1E40AF] ring-2 ring-[#1E40AF]/15 shadow-sm text-ink'
+                      : 'bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 text-ink shadow-2xs'
                   }`}
                 >
-                  <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-2xs">
-                    {hasLogo === 'no' && <div className="w-2.5 h-2.5 rounded-full bg-black" />}
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    hasLogo === 'no' ? 'bg-[#1E40AF] border border-[#1E40AF]' : 'bg-white border border-slate-300'
+                  }`}>
+                    {hasLogo === 'no' && <div className="w-2 h-2 rounded-full bg-white" />}
                   </div>
-                  <div className="text-sm font-bold text-white whitespace-nowrap">
+                  <div className="text-sm font-bold text-ink whitespace-nowrap">
                     No, I do not have a logo
                   </div>
                 </button>
@@ -3576,7 +3580,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   Do you already have a design, or would you like us to create one for you?
                 </h4>
 
-                {/* Red & White Selectable Cards */}
+                {/* Selectable Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* OPTION 1: "I already have a design" */}
                   <button
@@ -3588,14 +3592,16 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     }}
                     className={`p-4 rounded-xl text-left transition-all flex items-center gap-3.5 cursor-pointer ${
                       designChoice === 'client_provided'
-                        ? 'bg-burgundy border-2 border-white ring-2 ring-burgundy/40 shadow-md'
-                        : 'bg-burgundy/85 hover:bg-burgundy border-2 border-transparent text-white'
+                        ? 'bg-blue-50/50 border-2 border-[#1E40AF] ring-2 ring-[#1E40AF]/15 shadow-sm text-ink'
+                        : 'bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 text-ink shadow-2xs'
                     }`}
                   >
-                    <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-2xs">
-                      {designChoice === 'client_provided' && <div className="w-2.5 h-2.5 rounded-full bg-black" />}
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                      designChoice === 'client_provided' ? 'bg-[#1E40AF] border border-[#1E40AF]' : 'bg-white border border-slate-300'
+                    }`}>
+                      {designChoice === 'client_provided' && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
-                    <div className="text-sm font-bold text-white whitespace-nowrap">
+                    <div className="text-sm font-bold text-ink whitespace-nowrap">
                       I already have a design
                     </div>
                   </button>
@@ -3610,14 +3616,16 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     }}
                     className={`p-4 rounded-xl text-left transition-all flex items-center gap-3.5 cursor-pointer ${
                       designChoice === 'requested_from_team'
-                        ? 'bg-burgundy border-2 border-white ring-2 ring-burgundy/40 shadow-md'
-                        : 'bg-burgundy/85 hover:bg-burgundy border-2 border-transparent text-white'
+                        ? 'bg-blue-50/50 border-2 border-[#1E40AF] ring-2 ring-[#1E40AF]/15 shadow-sm text-ink'
+                        : 'bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 text-ink shadow-2xs'
                     }`}
                   >
-                    <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-2xs">
-                      {designChoice === 'requested_from_team' && <div className="w-2.5 h-2.5 rounded-full bg-black" />}
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                      designChoice === 'requested_from_team' ? 'bg-[#1E40AF] border border-[#1E40AF]' : 'bg-white border border-slate-300'
+                    }`}>
+                      {designChoice === 'requested_from_team' && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
-                    <div className="text-sm font-bold text-white whitespace-nowrap">
+                    <div className="text-sm font-bold text-ink whitespace-nowrap">
                       Create a design for me
                     </div>
                   </button>
