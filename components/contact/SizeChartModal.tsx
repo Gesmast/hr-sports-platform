@@ -128,14 +128,15 @@ export const SizeChartModal: React.FC<SizeChartModalProps> = ({
                       onClick={() => {
                         if (activeRegion !== regionKey) {
                           setIsImgLoading(true);
+                          setIsZoomed(false);
                           setActiveRegion(regionKey);
                           onRegionChange?.(regionKey);
                         }
                       }}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap shrink-0 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-[#1E40AF] text-white shadow-xs border border-[#1E40AF]'
-                          : 'bg-white text-slate-700 hover:text-[#1E40AF] border border-slate-200 hover:border-slate-300'
+                          ? 'bg-white text-black border border-black ring-1 ring-black shadow-xs'
+                          : 'bg-white text-slate-600 hover:text-black border border-slate-200 hover:border-slate-400'
                       }`}
                     >
                       <RegionFlagIcon region={regionKey} className="w-4 h-3 shrink-0" />
@@ -183,21 +184,28 @@ export const SizeChartModal: React.FC<SizeChartModalProps> = ({
                 </div>
               )}
 
-              <div
-                className={`w-full flex justify-center transition-all duration-200 cursor-zoom-in ${
-                  isZoomed ? 'scale-125 origin-top cursor-zoom-out' : 'scale-100'
-                }`}
-                onClick={() => setIsZoomed((prev) => !prev)}
-                title={isZoomed ? 'Click to zoom out' : 'Click to zoom in'}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeConfig.url}
-                  alt={`${activeConfig.name} Sports Apparel Size Chart`}
-                  onLoad={() => setIsImgLoading(false)}
-                  className="w-full h-auto max-h-[80vh] object-contain rounded-xl shadow-sm border border-slate-200 bg-white select-none"
-                />
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeRegion}
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: isZoomed ? 1.25 : 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className={`w-full flex justify-center origin-top ${
+                    isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                  }`}
+                  onClick={() => setIsZoomed((prev) => !prev)}
+                  title={isZoomed ? 'Click to zoom out' : 'Click to zoom in'}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeConfig.url}
+                    alt={`${activeConfig.name} Sports Apparel Size Chart`}
+                    onLoad={() => setIsImgLoading(false)}
+                    className="w-full h-auto max-h-[80vh] object-contain rounded-xl shadow-sm border border-slate-200 bg-white select-none"
+                  />
+                </motion.div>
+              </AnimatePresence>
             </div>
           </motion.div>
         </div>
