@@ -31,10 +31,11 @@ function LoginFormContent() {
       : 'signin';
 
   const redirectTo = searchParams.get('redirectTo') || searchParams.get('redirect') || '/portal';
+  const initialEmail = searchParams.get('email') || '';
 
   // Core state
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);

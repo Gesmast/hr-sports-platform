@@ -132,12 +132,13 @@ export async function POST(req: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser();
       const adminClient = createAdminClient();
 
+      const normalizedEmail = payload.contactEmail?.trim().toLowerCase() || '';
       let targetUserId = user?.id || null;
-      if (!targetUserId && payload.contactEmail) {
+      if (!targetUserId && normalizedEmail) {
         const { data: profile } = await adminClient
           .from('profiles')
           .select('id')
-          .eq('email', payload.contactEmail)
+          .ilike('email', normalizedEmail)
           .maybeSingle();
         if (profile) targetUserId = profile.id;
       }
@@ -151,7 +152,7 @@ export async function POST(req: NextRequest) {
         .insert({
           reference_id: inquiryCode,
           user_id: targetUserId,
-          contact_email: payload.contactEmail,
+          contact_email: normalizedEmail || payload.contactEmail,
           garment_type: payload.garmentType || payload.uniform_type || payload.sport || 'Custom Garment Spec',
           quantity: payload.volumeMOQ || 100,
           fabric_spec: payload.fabric_type || payload.fabric_family || payload.materialVariant || '',
@@ -167,12 +168,12 @@ export async function POST(req: NextRequest) {
       if (insertedInquiry) {
         supabaseInquiryId = insertedInquiry.id;
 
-        if (targetUserId && Object.keys(r2UploadedFiles).length > 0) {
+        if (Object.keys(r2UploadedFiles).length > 0) {
           const attachmentsToInsert: any[] = [];
           for (const [key, path] of Object.entries(r2UploadedFiles)) {
             attachmentsToInsert.push({
               inquiry_id: insertedInquiry.id,
-              uploaded_by: targetUserId,
+              uploaded_by: targetUserId || null,
               file_name: path.split('/').pop() || key,
               file_type: key.includes('pdf') ? 'application/pdf' : key.includes('excel') ? 'application/vnd.ms-excel' : 'image/png',
               storage_path: path,

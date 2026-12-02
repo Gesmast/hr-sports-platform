@@ -48,7 +48,7 @@ export async function POST(
     if (isUuid) {
       const { data: inq } = await sb
         .from('inquiries')
-        .select('id, reference_id, user_id, user:profiles!inquiries_user_id_fkey(full_name, email, company_name)')
+        .select('id, reference_id, user_id, contact_email, inquiry_metadata, user:profiles!inquiries_user_id_fkey(full_name, email, company_name)')
         .eq('id', id)
         .maybeSingle();
 
@@ -57,7 +57,7 @@ export async function POST(
           .from('inquiry_messages')
           .insert({
             inquiry_id: inq.id,
-            sender_id: senderId || inq.user_id,
+            sender_id: senderId || inq.user_id || null,
             sender_type: senderType,
             thread_scope: threadScope,
             message_content: text,
@@ -67,9 +67,15 @@ export async function POST(
 
         if (error) throw error;
 
-        // Trigger customer email notification via Resend
-        const customerEmail = (inq.user as any)?.email;
-        const customerName = (inq.user as any)?.company_name || (inq.user as any)?.full_name || 'Customer';
+        // Trigger customer email notification via Mailcow SMTP (supports both registered and guest inquiries)
+        const meta = (inq.inquiry_metadata as any) || {};
+        const customerEmail = (inq.user as any)?.email || inq.contact_email;
+        const customerName =
+          (inq.user as any)?.company_name ||
+          (inq.user as any)?.full_name ||
+          meta.companyName ||
+          meta.order_by ||
+          'Customer';
         if (customerEmail && senderType === 'staff') {
           emailNotifications.sendNewStaffMessage({
             to: customerEmail,

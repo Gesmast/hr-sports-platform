@@ -175,6 +175,30 @@ export async function getUserInquiries() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { currentInquiries: [], pastInquiries: [] };
 
+  // Safety net: claim any guest inquiries submitted with this verified email
+  if (user.email) {
+    try {
+      const admin = createAdminClient();
+      const { data: claimed } = await admin
+        .from('inquiries')
+        .update({ user_id: user.id })
+        .is('user_id', null)
+        .ilike('contact_email', user.email.trim())
+        .select('id');
+
+      if (claimed && claimed.length > 0) {
+        const claimedIds = claimed.map((row: any) => row.id);
+        await admin
+          .from('inquiry_attachments')
+          .update({ uploaded_by: user.id })
+          .in('inquiry_id', claimedIds)
+          .is('uploaded_by', null);
+      }
+    } catch (claimErr) {
+      console.warn('[getUserInquiries] Guest inquiry claim warning:', claimErr);
+    }
+  }
+
   const { data: inquiries, error } = await supabase
     .from('inquiries')
     .select(`

@@ -1,3 +1,4 @@
+import nodemailer, { type SendMailOptions } from 'nodemailer';
 import { createAdminClient } from '@/lib/supabase/server';
 import { EMAIL_CONFIG, EMAIL_SENDERS } from './config';
 import { htmlToPlainText } from './layout';
@@ -47,7 +48,16 @@ export async function sendPlatformEmail(options: SendEmailOptions): Promise<Send
   } = options;
 
   const recipientStr = Array.isArray(to) ? to.join(', ') : to;
-  const apiKey = process.env.RESEND_API_KEY;
+  const smtpHost = process.env.SMTP_HOST || 'mail.thehrsports.com';
+  const smtpPort = Number(process.env.SMTP_PORT || 587);
+  const smtpUser = process.env.SMTP_USER || 'noreply@thehrsports.com';
+  const smtpPass = process.env.SMTP_PASS || '8686786';
+
+  // Extract display name from sender (e.g. "HR Sports Inquiries <inquiry@...>" -> "HR Sports Inquiries")
+  // and send via authenticated Mailcow mailbox so Postfix sender_login_maps always accepts it.
+  const displayNameMatch = sender.match(/^([^<]+)</);
+  const displayName = displayNameMatch ? displayNameMatch[1].trim() : 'HR Sports';
+  const smtpFrom = `"${displayName}" <${smtpUser}>`;
 
   // 1. Idempotency Check: prevent duplicate email sends on retries / double-clicks
   let supabaseAdmin: any = null;
@@ -78,98 +88,52 @@ export async function sendPlatformEmail(options: SendEmailOptions): Promise<Send
     }
   }
 
-  // 2. Simulation fallback if no Resend API key is present
-  if (!apiKey || apiKey.startsWith('re_placeholder') || apiKey === '') {
-    console.log(`[EmailService Simulated] From: ${sender} | To: ${recipientStr} | Subject: "${subject}" (Type: ${emailType})`);
-    
-    if (supabaseAdmin) {
-      try {
-        await supabaseAdmin.from('email_log').insert({
-          email_type: emailType,
-          sender,
-          recipient: recipientStr,
-          subject,
-          related_id: relatedId || null,
-          idempotency_key: idempotencyKey || null,
-          status: 'simulated',
-          provider_message_id: `sim_${Date.now()}`,
-          metadata,
-        });
-      } catch {}
-    }
-
-    return {
-      success: true,
-      simulated: true,
-      messageId: `sim_${Date.now()}`,
-    };
-  }
-
-  // 3. Dispatch via Resend API
+  // 2. Dispatch via Mailcow SMTP (mail.thehrsports.com)
   try {
     const text = htmlToPlainText(html);
 
-    const payload: Record<string, any> = {
-      from: sender,
-      to: Array.isArray(to) ? to : [to],
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+
+    const mailOptions: SendMailOptions = {
+      from: smtpFrom,
+      to: Array.isArray(to) ? to.join(', ') : to,
       subject,
       html,
       text,
     };
 
     if (replyTo) {
-      payload.reply_to = replyTo;
+      mailOptions.replyTo = replyTo;
     }
 
     if (attachments && attachments.length > 0) {
-      payload.attachments = attachments.map((att) => ({
+      mailOptions.attachments = attachments.map((att) => ({
         filename: att.filename,
-        content: att.content,
+        content: att.content ? Buffer.from(att.content, 'base64') : undefined,
         path: att.path,
       }));
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
+    const info = await transporter.sendMail(mailOptions);
+    const messageId = info.messageId || `smtp_${Date.now()}`;
 
-    const data = await res.json();
-
-    if (!res.ok) {
-      const errStr = JSON.stringify(data);
-      console.error(`[EmailService Delivery Error] ${emailType} to ${recipientStr}:`, data);
-
-      if (supabaseAdmin) {
-        try {
-          await supabaseAdmin.from('email_log').insert({
-            email_type: emailType,
-            sender,
-            recipient: recipientStr,
-            subject,
-            related_id: relatedId || null,
-            idempotency_key: idempotencyKey || null,
-            status: 'failed',
-            error: errStr,
-            metadata,
-          });
-        } catch {}
-      }
-
-      return { success: false, error: errStr };
-    }
-
-    // 4. Record successful dispatch in email_log
-    const messageId = data.id;
+    // 3. Record successful dispatch in email_log
     if (supabaseAdmin) {
       try {
         await supabaseAdmin.from('email_log').insert({
           email_type: emailType,
-          sender,
+          sender: smtpFrom,
           recipient: recipientStr,
           subject,
           related_id: relatedId || null,
@@ -184,15 +148,15 @@ export async function sendPlatformEmail(options: SendEmailOptions): Promise<Send
     }
 
     return { success: true, messageId };
-  } catch (netErr: any) {
-    const errMsg = netErr?.message || 'Network error while contacting Resend';
-    console.error(`[EmailService Network Error] ${emailType}:`, netErr);
+  } catch (smtpErr: any) {
+    const errMsg = smtpErr?.message || 'SMTP error while sending via Mailcow';
+    console.error(`[EmailService SMTP Error] ${emailType} to ${recipientStr}:`, smtpErr);
 
     if (supabaseAdmin) {
       try {
         await supabaseAdmin.from('email_log').insert({
           email_type: emailType,
-          sender,
+          sender: smtpFrom,
           recipient: recipientStr,
           subject,
           related_id: relatedId || null,

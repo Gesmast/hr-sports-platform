@@ -37,51 +37,63 @@ export function renderInquiryConfirmationEmail(data: InquiryConfirmationData): s
     : '';
 
   const contentHtml = `
-    <h1 style="font-size: 20px; font-weight: 800; color: #111111; margin: 0 0 16px 0;">
-      We have received your custom apparel inquiry
+    <h1 style="font-size:24px; line-height:1.25; font-weight:700; color:#1C1E21; margin:0 0 18px 0;">
+      We received your inquiry
     </h1>
 
-    <p style="font-size: 15px; margin: 0 0 16px 0; color: #27272A;">
-      Hello <strong>${data.clientName}</strong>,
+    <p style="font-size:14px; line-height:1.55; margin:0 0 14px 0; color:#1C1E21;">
+      Hi ${data.clientName},
     </p>
 
-    <p style="font-size: 14px; margin: 0 0 20px 0; color: #3F3F46;">
-      Thank you for submitting your custom sportswear requirements to HR Sports. Your inquiry is logged in our manufacturing queue with Reference Number: <strong style="color: #111111; font-family: monospace; font-size: 15px;">#${data.referenceId}</strong>.
+    <p style="font-size:14px; line-height:1.55; margin:0 0 22px 0; color:#1C1E21;">
+      Thanks! We've sent your order details to our production team. They're now checking your design and sizes, and we'll be in touch soon.
     </p>
 
-    <div class="notice-box" style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 18px;">
-      <h3 style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 0; color: #0F172A;">
-        Inquiry Summary
-      </h3>
-      <table class="spec-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
-        <tr style="border-bottom: 1px solid #E2E8F0;">
-          <td class="label" style="padding: 8px 0; color: #64748B;">Reference ID:</td>
-          <td class="val" style="padding: 8px 0; font-weight: 700; text-align: right; color: #0F172A;">#${data.referenceId}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #E2E8F0;">
-          <td class="label" style="padding: 8px 0; color: #64748B;">Garment Type:</td>
-          <td class="val" style="padding: 8px 0; font-weight: 600; text-align: right; color: #0F172A;">${data.garmentType}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #E2E8F0;">
-          <td class="label" style="padding: 8px 0; color: #64748B;">Order Quantity:</td>
-          <td class="val" style="padding: 8px 0; font-weight: 600; text-align: right; color: #0F172A;">${data.quantity.toLocaleString()} units</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #E2E8F0;">
-          <td class="label" style="padding: 8px 0; color: #64748B;">Fabric Selection:</td>
-          <td class="val" style="padding: 8px 0; font-weight: 600; text-align: right; color: #0F172A;">${data.fabricSpec || 'Standard Technical Poly'}</td>
-        </tr>
-        ${data.targetDate ? `
-          <tr>
-            <td class="label" style="padding: 8px 0; color: #64748B;">Target Delivery:</td>
-            <td class="val" style="padding: 8px 0; font-weight: 600; text-align: right; color: #0F172A;">${data.targetDate}</td>
-          </tr>
-        ` : ''}
-      </table>
-      ${filesHtml}
-    </div>
+    <!-- Reference ID Box (OTP Minimal Style) -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
+      <tr>
+        <td align="center" bgcolor="#F0F2F5" style="background-color:#F0F2F5; border-radius:8px; padding:18px 16px;">
+          <div style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#65676B; margin-bottom:6px;">
+            Inquiry Reference
+          </div>
+          <div style="font-family:Consolas, 'SF Mono', Menlo, monospace; font-size:28px; line-height:1.2; font-weight:700; letter-spacing:4px; color:#1E40AF;">
+            #${data.referenceId}
+          </div>
+        </td>
+      </tr>
+    </table>
 
-    <p style="font-size: 14px; color: #3F3F46; line-height: 1.6; margin: 20px 0;">
-      Our pattern and operations desk is reviewing your specifications and tech files. We will deliver your digital vector mockups and unit pricing within <strong>24 business hours</strong>.
+    <!-- Summary Table -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F0F2F5; border-radius:8px; padding:16px 18px; margin:0 0 20px 0;">
+      <tr>
+        <td>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+            <tr>
+              <td style="padding:6px 0; color:#65676B;">Garment Type</td>
+              <td style="padding:6px 0; font-weight:700; text-align:right; color:#1C1E21;">${data.garmentType}</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 0; color:#65676B; border-top:1px solid #E4E6EB;">Quantity</td>
+              <td style="padding:6px 0; font-weight:700; text-align:right; color:#1C1E21; border-top:1px solid #E4E6EB;">${data.quantity.toLocaleString()} units</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 0; color:#65676B; border-top:1px solid #E4E6EB;">Fabric</td>
+              <td style="padding:6px 0; font-weight:700; text-align:right; color:#1C1E21; border-top:1px solid #E4E6EB;">${data.fabricSpec || 'Standard Technical Poly'}</td>
+            </tr>
+            ${data.targetDate ? `
+            <tr>
+              <td style="padding:6px 0; color:#65676B; border-top:1px solid #E4E6EB;">Target Delivery</td>
+              <td style="padding:6px 0; font-weight:700; text-align:right; color:#1C1E21; border-top:1px solid #E4E6EB;">${data.targetDate}</td>
+            </tr>
+            ` : ''}
+          </table>
+          ${filesHtml}
+        </td>
+      </tr>
+    </table>
+
+    <p style="font-size:14px; color:#1C1E21; line-height:1.55; margin:0;">
+      You can track your inquiry, view mockups, and chat with our team anytime in the Client Portal using this email address (${data.contactEmail}).
     </p>
   `;
 
@@ -261,31 +273,29 @@ export function renderStaffMessageAlertEmail(params: {
   const portalUrl = `${EMAIL_CONFIG.CLIENT_PORTAL_URL}/inquiries/${params.referenceId}`;
 
   const contentHtml = `
-    <h1 style="font-size: 20px; font-weight: 800; color: #111111; margin: 0 0 16px 0;">
-      New message regarding Inquiry #${params.referenceId}
+    <h1 style="font-size:24px; line-height:1.25; font-weight:700; color:#1C1E21; margin:0 0 18px 0;">
+      New message on Inquiry #${params.referenceId}
     </h1>
 
-    <p style="font-size: 15px; margin: 0 0 16px 0; color: #27272A;">
-      Hello <strong>${params.clientName}</strong>,
+    <p style="font-size:14px; line-height:1.55; margin:0 0 14px 0; color:#1C1E21;">
+      Hi ${params.clientName},
     </p>
 
-    <p style="font-size: 14px; margin: 0 0 16px 0; color: #3F3F46;">
-      <strong>${params.senderName}</strong> from HR Sports sent you a message:
+    <p style="font-size:14px; line-height:1.55; margin:0 0 20px 0; color:#1C1E21;">
+      <strong>${params.senderName}</strong> from HR Sports sent you a message regarding your inquiry:
     </p>
 
-    <div style="background-color: #F8FAFC; border-left: 3px solid #111111; padding: 16px; font-size: 14px; color: #18181B; margin: 16px 0 24px 0; line-height: 1.6; border-radius: 0 6px 6px 0;">
-      "${params.messageText}"
-    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
+      <tr>
+        <td bgcolor="#F0F2F5" style="background-color:#F0F2F5; border-left:4px solid #1E40AF; border-radius:0 8px 8px 0; padding:18px 20px; font-size:14px; line-height:1.6; color:#1C1E21;">
+          "${params.messageText}"
+        </td>
+      </tr>
+    </table>
 
-    <div style="background-color: #FEF3C7; border: 1px solid #FDE68A; border-radius: 6px; padding: 14px; margin-bottom: 20px; font-size: 13px; color: #92400E;">
-      <strong>Replies by email are not monitored.</strong> To reply directly to ${params.senderName}, please click the button below to open your chat thread in the Client Portal.
-    </div>
-
-    <div style="margin: 20px 0;">
-      <a href="${portalUrl}" class="btn-primary" target="_blank" style="background-color: #111111; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
-        Reply in Client Portal &rarr;
-      </a>
-    </div>
+    <p style="font-size:13px; color:#65676B; line-height:1.55; margin:0 0 4px 0;">
+      Replies by email are not monitored. Click below to reply directly in your Client Portal.
+    </p>
   `;
 
   return renderEmailLayout({
@@ -293,5 +303,9 @@ export function renderStaffMessageAlertEmail(params: {
     previewText: `New message on Inquiry #${params.referenceId}: "${params.messageText.substring(0, 80)}..."`,
     contentHtml,
     isNoReply: true,
+    portalLink: {
+      url: portalUrl,
+      label: 'Reply in Client Portal',
+    },
   });
 }

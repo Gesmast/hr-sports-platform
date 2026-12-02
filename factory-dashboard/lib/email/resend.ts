@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { getAdminClient } from '@/lib/supabase/admin';
 
 export interface SendEmailResult {
@@ -19,7 +20,7 @@ const PORTAL_URL = process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL || 'https://thehrsp
 const LOGO_URL = `${BASE_URL}/logo.png`;
 
 /**
- * Standard branded wrapper for HR Sports factory automated emails (Cool Slate & Cobalt style)
+ * Minimal high-trust email wrapper matching the HR Sports OTP email aesthetic
  */
 function wrapEmail(title: string, bodyContent: string, actionButton?: { label: string; url: string }): string {
   return `<!DOCTYPE html>
@@ -27,47 +28,61 @@ function wrapEmail(title: string, bodyContent: string, actionButton?: { label: s
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
   <title>${title}</title>
-  <style>
-    body { margin: 0; padding: 0; background-color: #F4F6F9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A; }
-    .email-container { max-width: 600px; margin: 32px auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-    .header { padding: 24px 32px 20px 32px; border-bottom: 1px solid #F1F5F9; background-color: #FFFFFF; }
-    .header-logo { height: 32px; vertical-align: middle; }
-    .tagline { font-size: 12px; color: #64748B; margin: 4px 0 0 0; font-weight: 500; }
-    .content { padding: 28px 32px; font-size: 14px; line-height: 1.6; color: #334155; }
-    .btn { display: inline-block; background-color: #1D4ED8; color: #FFFFFF !important; font-size: 13px; font-weight: 700; padding: 12px 24px; text-decoration: none; border-radius: 10px; margin: 16px 0; box-shadow: 0 2px 4px rgba(29, 78, 216, 0.2); }
-    .footer { padding: 20px 32px; background: #F8FAFC; border-top: 1px solid #E2E8F0; font-size: 12px; color: #64748B; line-height: 1.5; }
-  </style>
 </head>
-<body>
-  <div style="width: 100%; background-color: #F4F6F9; padding: 24px 10px;">
-    <div class="email-container">
-      <div class="header">
-        <a href="${BASE_URL}" target="_blank" style="text-decoration: none;">
-          <img src="${LOGO_URL}" alt="HR Sports" class="header-logo" border="0" onerror="this.style.display='none'">
-          <span style="font-size: 20px; font-weight: 900; color: #0F172A; vertical-align: middle; margin-left: 6px; letter-spacing: -0.5px;">HR SPORTS</span>
-        </a>
-        <p class="tagline">Custom Sports Apparel & Direct Factory Manufacturing</p>
-      </div>
-      <div class="content">
-        ${bodyContent}
-        ${actionButton ? `<div style="margin: 20px 0;"><a href="${actionButton.url}" class="btn" target="_blank">${actionButton.label} &rarr;</a></div>` : ''}
-      </div>
-      <div class="footer">
-        <div style="padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0;">
-          <strong>Order Tracking Notice:</strong> You received this email because you placed an order with HR Sports. You can also view live photos and tracking in your <a href="${PORTAL_URL}" style="color: #1D4ED8; font-weight: 700; text-decoration: none;">Client Portal</a>.
-        </div>
-        <div>HR Sports &bull; Website: <a href="${BASE_URL}" style="color: #64748B;">thehrsports.com</a> | Email: <a href="mailto:support@thehrsports.com" style="color: #64748B;">support@thehrsports.com</a></div>
-      </div>
-    </div>
-  </div>
+<body style="margin:0; padding:0; background-color:#FFFFFF; font-family:Helvetica, Arial, sans-serif; color:#1C1E21;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;">
+          <tr>
+            <td align="left" style="padding:0 0 28px 0;">
+              <a href="${BASE_URL}" target="_blank" style="text-decoration:none;">
+                <img src="${LOGO_URL}" alt="HR Sports" width="110" style="display:block; border:0; height:auto;" />
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0; font-size:14px; line-height:1.55; color:#1C1E21;">
+              ${bodyContent}
+            </td>
+          </tr>
+          ${actionButton ? `
+          <tr>
+            <td align="left" style="padding:24px 0 8px 0;">
+              <a href="${actionButton.url}" target="_blank" style="display:inline-block; background-color:#1E40AF; color:#FFFFFF; font-size:14px; font-weight:700; padding:12px 24px; text-decoration:none; border-radius:8px;">
+                ${actionButton.label} &rarr;
+              </a>
+            </td>
+          </tr>
+          ` : ''}
+          <tr>
+            <td style="padding:28px 0 0 0; border-bottom:1px solid #E5E7EB;"></td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:20px 0 8px 0; font-size:12px; line-height:1.6; color:#8A8D91;">
+              Track updates or reply directly in your <a href="${PORTAL_URL}" style="color:#1E40AF; text-decoration:underline;">Client Portal</a>.
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="font-size:12px; line-height:1.6; color:#8A8D91;">
+              HR Sports, Green Building, Block B New Chauburji Park,<br />
+              Multan Road, Lahore, Pakistan
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
 }
 
 export const emailNotifications = {
   /**
-   * Core dispatch helper with Resend API
+   * Core dispatch helper via Mailcow SMTP (mail.thehrsports.com)
    */
   async sendEmail(options: {
     sender: string;
@@ -78,39 +93,40 @@ export const emailNotifications = {
     relatedId?: string;
     idempotencyKey?: string;
   }): Promise<SendEmailResult> {
-    const resendKey = process.env.RESEND_API_KEY;
+    const smtpHost = process.env.SMTP_HOST || 'mail.thehrsports.com';
+    const smtpPort = Number(process.env.SMTP_PORT || 587);
+    const smtpUser = process.env.SMTP_USER || 'noreply@thehrsports.com';
+    const smtpPass = process.env.SMTP_PASS || '8686786';
 
-    // Local / dev fallback: if no API key, log to console safely
-    if (!resendKey) {
-      console.log(`[Email Simulated (No RESEND_API_KEY)] To: ${options.to} | Subject: ${options.subject}`);
-      return { success: true, simulated: true };
-    }
+    const displayNameMatch = options.sender.match(/^([^<]+)</);
+    const displayName = displayNameMatch ? displayNameMatch[1].trim() : 'HR Sports';
+    const smtpFrom = `"${displayName}" <${smtpUser}>`;
 
     try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${resendKey}`,
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
         },
-        body: JSON.stringify({
-          from: options.sender,
-          to: options.to,
-          subject: options.subject,
-          html: options.html,
-        }),
+        tls: {
+          rejectUnauthorized: false,
+        },
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        console.error('[Resend Email Error]:', data);
-        return { success: false, error: data.message || 'Failed to send email' };
-      }
+      const info = await transporter.sendMail({
+        from: smtpFrom,
+        to: options.to,
+        subject: options.subject,
+        html: options.html,
+      });
 
-      return { success: true, messageId: data.id };
+      return { success: true, messageId: info.messageId || `smtp_${Date.now()}` };
     } catch (err: any) {
-      console.error('[Email Network Error]:', err);
-      return { success: false, error: err?.message || 'Network error' };
+      console.error('[Mailcow SMTP Email Error]:', err);
+      return { success: false, error: err?.message || 'SMTP error' };
     }
   },
 
