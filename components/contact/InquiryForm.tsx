@@ -1822,13 +1822,13 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
       <div className="min-h-[520px] flex items-center justify-center py-8 px-4 animate-in fade-in duration-300">
         <div className="w-full max-w-2xl bg-white border border-gray-200 rounded-2xl p-6 sm:p-10 text-center shadow-xl space-y-6">
           {/* Top Check Badge */}
-          <div className="w-16 h-16 bg-burgundy text-white rounded-full mx-auto flex items-center justify-center shadow-md ring-8 ring-red-50">
+          <div className="w-16 h-16 bg-burgundy text-white rounded-full mx-auto flex items-center justify-center shadow-md ring-8 ring-slate-100">
             <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />
           </div>
 
           {/* Heading Section */}
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-burgundy text-xs font-mono font-bold tracking-wider uppercase">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-xs font-mono font-bold tracking-wider uppercase">
               Inquiry Submitted Successfully
             </div>
             <h3 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
@@ -1904,11 +1904,11 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
             </div>
           ) : (
             /* Guest / Logged-Out Experience: Prompt to Sign Up & Track */
-            <div className="p-5 rounded-xl bg-red-50/60 border border-red-200 text-left space-y-3">
+            <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-left space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-burgundy animate-pulse" />
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-burgundy">
+                  <span className="w-2 h-2 rounded-full bg-[#1E40AF] animate-pulse" />
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E40AF]">
                     Track Inquiry in Real-Time
                   </span>
                 </div>
@@ -3207,19 +3207,19 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="p-5 sm:p-6 bg-white border-2 border-red-100 shadow-sm rounded-2xl space-y-5"
+                className="p-5 sm:p-6 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-5"
               >
                 {/* Top: Header with Title on Left & Two Buttons Aligned to the Top-Right */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-burgundy flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-[#1E40AF] flex items-center justify-center shrink-0">
                       <FileSpreadsheet className="w-5 h-5" />
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-mono uppercase font-bold tracking-wider text-ink">
                         Player Names &amp; Numbers Excel Sheet
                       </span>
-                      <span className="text-[10px] font-mono bg-red-100 text-burgundy border border-red-200 px-2 py-0.5 rounded font-bold">
+                      <span className="text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded font-bold">
                         .XLSX
                       </span>
                     </div>
@@ -3230,9 +3230,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsSizeGuideOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 whitespace-nowrap shrink-0 bg-white hover:bg-red-50/50 text-ink text-xs font-bold font-mono tracking-wide rounded-base transition-colors border border-burgundy shadow-2xs cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 whitespace-nowrap shrink-0 bg-white hover:bg-slate-50 text-ink text-xs font-bold font-mono tracking-wide rounded-base transition-colors border border-slate-300 hover:border-[#1E40AF] shadow-2xs cursor-pointer"
                     >
-                      <Ruler className="w-3.5 h-3.5 text-burgundy shrink-0" />
+                      <Ruler className="w-3.5 h-3.5 text-[#1E40AF] shrink-0" />
                       <span className="whitespace-nowrap">View Size Chart ({SIZE_CHART_CONFIG[selectedSizeRegion || defaultSizeRegion]?.shortName || 'Asian'})</span>
                     </button>
 
@@ -3241,7 +3241,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       download="Customization_Name_&_number.xlsx"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 h-[38px] px-4 whitespace-nowrap shrink-0 bg-burgundy hover:bg-[#6b0f2b] active:scale-[0.98] text-white text-xs font-bold font-mono tracking-wide rounded-base transition-all shadow-sm cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 h-[38px] px-4 whitespace-nowrap shrink-0 bg-burgundy hover:bg-zinc-800 active:scale-[0.98] text-white text-xs font-bold font-mono tracking-wide rounded-base transition-all shadow-sm cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5 shrink-0" />
                       <span className="whitespace-nowrap">Download Excel Template</span>
@@ -3270,18 +3270,18 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       onDrop={handleRosterExcelDrop}
                       className={`border-2 border-dashed rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group ${
                         isRosterExcelDragging
-                          ? 'border-burgundy bg-red-100/70 scale-[1.01] ring-2 ring-burgundy/20'
-                          : 'border-red-200 hover:border-burgundy bg-red-50/30 hover:bg-red-50/60'
+                          ? 'border-[#1E40AF] bg-blue-50/60 scale-[1.01] ring-2 ring-[#1E40AF]/20'
+                          : 'border-slate-300 hover:border-[#1E40AF] bg-slate-50/70 hover:bg-slate-100/70'
                       }`}
                     >
                       <div className="flex items-center gap-3.5 text-center sm:text-left pointer-events-none">
-                        <div className={`w-10 h-10 rounded-lg bg-white border border-red-200 text-burgundy transition-transform flex items-center justify-center shrink-0 shadow-2xs ${
-                          isRosterExcelDragging ? 'scale-110 text-burgundy' : 'group-hover:scale-105'
+                        <div className={`w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-700 transition-transform flex items-center justify-center shrink-0 shadow-2xs ${
+                          isRosterExcelDragging ? 'scale-110 text-[#1E40AF]' : 'group-hover:scale-105 group-hover:text-[#1E40AF]'
                         }`}>
                           <Upload className="w-5 h-5" />
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-ink group-hover:text-burgundy transition-colors">
+                          <div className="text-xs font-bold text-ink group-hover:text-[#1E40AF] transition-colors">
                             {isRosterExcelDragging ? 'Drop your Excel file here' : 'Click to upload or drag & drop your filled Excel file'}
                           </div>
                           <div className="text-[11px] font-mono text-muted mt-0.5">
@@ -3290,7 +3290,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                         </div>
                       </div>
 
-                      <span className="text-xs font-mono font-bold text-burgundy bg-white border border-red-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-burgundy group-hover:text-white transition-all shrink-0 pointer-events-none">
+                      <span className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-[#1E40AF] group-hover:border-[#1E40AF] group-hover:text-white transition-all shrink-0 pointer-events-none">
                         Choose Excel File
                       </span>
 
@@ -3302,9 +3302,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       />
                     </label>
                   ) : (
-                    <div className="p-4 bg-red-50/40 border border-red-200 rounded-xl flex items-center justify-between gap-3 animate-in fade-in duration-200">
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 animate-in fade-in duration-200">
                       <div className="flex items-center gap-3 truncate">
-                        <div className="w-10 h-10 rounded-lg bg-white border border-red-200 text-burgundy flex items-center justify-center shrink-0 shadow-2xs">
+                        <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-[#1E40AF] flex items-center justify-center shrink-0 shadow-2xs">
                           <FileSpreadsheet className="w-5 h-5" />
                         </div>
                         <div className="truncate">
@@ -3467,7 +3467,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="p-5 bg-white border-2 border-red-100 shadow-sm rounded-2xl space-y-4 text-ink"
+                  className="p-5 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-4 text-ink"
                 >
                   {/* File Upload Question */}
                   <div className="space-y-2">
@@ -3476,13 +3476,13 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     </label>
 
                     {/* Section 2 Style Dropzone */}
-                    <label className="border-2 border-dashed border-red-200 hover:border-burgundy bg-red-50/30 hover:bg-red-50/60 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
+                    <label className="border-2 border-dashed border-slate-300 hover:border-[#1E40AF] bg-slate-50/70 hover:bg-slate-100/70 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
                       <div className="flex items-center gap-3.5 text-center sm:text-left pointer-events-none">
-                        <div className="w-10 h-10 rounded-lg bg-white border border-red-200 text-burgundy transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
+                        <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-700 group-hover:text-[#1E40AF] transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
                           <Upload className="w-5 h-5" />
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-ink group-hover:text-burgundy transition-colors whitespace-nowrap">
+                          <div className="text-xs font-bold text-ink group-hover:text-[#1E40AF] transition-colors whitespace-nowrap">
                             Click to upload or drag & drop logo files
                           </div>
                           <div className="text-[11px] font-mono text-muted mt-0.5 whitespace-nowrap">
@@ -3491,7 +3491,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                         </div>
                       </div>
 
-                      <span className="text-xs font-mono font-bold text-burgundy bg-white border border-red-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-burgundy group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
+                      <span className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-[#1E40AF] group-hover:border-[#1E40AF] group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
                         Choose Files
                       </span>
 
@@ -3520,7 +3520,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                           {logoFilesList.map((file, idx) => (
                             <div
                               key={idx}
-                              className="p-2.5 bg-red-50/40 border border-red-200 rounded-xl flex items-center justify-between text-xs"
+                              className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs"
                             >
                               <div className="truncate pr-2">
                                 <div className="font-bold text-ink truncate text-xs">{file.name}</div>
@@ -3629,7 +3629,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="p-5 bg-white border-2 border-red-100 shadow-sm rounded-2xl space-y-4 text-ink"
+                    className="p-5 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-4 text-ink"
                   >
                     {/* File Upload Field */}
                     <div className="space-y-2">
@@ -3638,13 +3638,13 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       </label>
 
                       {/* Section 2 Style Dropzone */}
-                      <label className="border-2 border-dashed border-red-200 hover:border-burgundy bg-red-50/30 hover:bg-red-50/60 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
+                      <label className="border-2 border-dashed border-slate-300 hover:border-[#1E40AF] bg-slate-50/70 hover:bg-slate-100/70 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
                         <div className="flex items-center gap-3.5 text-center sm:text-left pointer-events-none">
-                          <div className="w-10 h-10 rounded-lg bg-white border border-red-200 text-burgundy transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
+                          <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-700 group-hover:text-[#1E40AF] transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
                             <Upload className="w-5 h-5" />
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-ink group-hover:text-burgundy transition-colors whitespace-nowrap">
+                            <div className="text-xs font-bold text-ink group-hover:text-[#1E40AF] transition-colors whitespace-nowrap">
                               Click to upload or drag & drop design files
                             </div>
                             <div className="text-[11px] font-mono text-muted mt-0.5 whitespace-nowrap">
@@ -3653,7 +3653,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                           </div>
                         </div>
 
-                        <span className="text-xs font-mono font-bold text-burgundy bg-white border border-red-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-burgundy group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
+                        <span className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-[#1E40AF] group-hover:border-[#1E40AF] group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
                           Choose Files
                         </span>
 
@@ -3682,7 +3682,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                             {designFilesList.map((file, idx) => (
                               <div
                                 key={idx}
-                                className="p-2.5 bg-red-50/40 border border-red-200 rounded-xl flex items-center justify-between text-xs"
+                                className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs"
                               >
                                 <div className="truncate pr-2">
                                   <div className="font-bold text-ink truncate text-xs">{file.name}</div>
@@ -3730,7 +3730,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="p-5 bg-white border-2 border-red-100 shadow-sm rounded-2xl space-y-4 text-ink"
+                    className="p-5 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-4 text-ink"
                   >
                     {/* Optional Reference File Upload */}
                     <div className="space-y-2">
@@ -3739,13 +3739,13 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                       </label>
 
                       {/* Section 2 Style Dropzone */}
-                      <label className="border-2 border-dashed border-red-200 hover:border-burgundy bg-red-50/30 hover:bg-red-50/60 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
+                      <label className="border-2 border-dashed border-slate-300 hover:border-[#1E40AF] bg-slate-50/70 hover:bg-slate-100/70 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all group">
                         <div className="flex items-center gap-3.5 text-center sm:text-left pointer-events-none">
-                          <div className="w-10 h-10 rounded-lg bg-white border border-red-200 text-burgundy transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
+                          <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-700 group-hover:text-[#1E40AF] transition-transform flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105">
                             <Upload className="w-5 h-5" />
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-ink group-hover:text-burgundy transition-colors whitespace-nowrap">
+                            <div className="text-xs font-bold text-ink group-hover:text-[#1E40AF] transition-colors whitespace-nowrap">
                               Click to upload or drag & drop reference images
                             </div>
                             <div className="text-[11px] font-mono text-muted mt-0.5 whitespace-nowrap">
@@ -3754,7 +3754,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                           </div>
                         </div>
 
-                        <span className="text-xs font-mono font-bold text-burgundy bg-white border border-red-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-burgundy group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
+                        <span className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 px-3.5 py-1.5 rounded-base shadow-2xs group-hover:bg-[#1E40AF] group-hover:border-[#1E40AF] group-hover:text-white transition-all shrink-0 pointer-events-none whitespace-nowrap">
                           Choose Files
                         </span>
 
@@ -3783,7 +3783,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                             {referenceFilesList.map((file, idx) => (
                               <div
                                 key={idx}
-                                className="p-2.5 bg-red-50/40 border border-red-200 rounded-xl flex items-center justify-between text-xs"
+                                className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs"
                               >
                                 <div className="truncate pr-2">
                                   <div className="font-bold text-ink truncate text-xs">{file.name}</div>

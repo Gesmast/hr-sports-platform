@@ -112,107 +112,80 @@ export const SizeChartModal: React.FC<SizeChartModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border-2 border-red-100 overflow-hidden z-10"
+            className="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Red Accent Top Border */}
-            <div className="h-1 bg-burgundy w-full shrink-0" />
-
-            {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-zinc-200 flex items-center justify-between gap-4 bg-zinc-50/90">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-burgundy text-white flex items-center justify-center shadow-xs">
-                  <Ruler className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-lg font-extrabold text-ink tracking-tight flex items-center gap-2">
-                    Size Specification Guide
-                  </h3>
-                  <p className="text-xs font-mono text-burgundy font-semibold">
-                    {activeConfig.name} · {activeConfig.description}
-                  </p>
-                </div>
+            {/* Compact Top Bar: Region Selector + Download + Close */}
+            <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(Object.keys(SIZE_CHART_CONFIG) as SizeChartRegion[]).map((regionKey) => {
+                  const config = SIZE_CHART_CONFIG[regionKey];
+                  const isActive = activeRegion === regionKey;
+                  return (
+                    <button
+                      key={regionKey}
+                      type="button"
+                      onClick={() => {
+                        if (activeRegion !== regionKey) {
+                          setIsImgLoading(true);
+                          setActiveRegion(regionKey);
+                          onRegionChange?.(regionKey);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap shrink-0 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#1E40AF] text-white shadow-xs border border-[#1E40AF]'
+                          : 'bg-white text-slate-700 hover:text-[#1E40AF] border border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <RegionFlagIcon region={regionKey} className="w-4 h-3 shrink-0" />
+                      <span className="whitespace-nowrap">{config.shortName}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleDownload}
                   disabled={isDownloading}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 whitespace-nowrap shrink-0 text-xs font-mono font-bold text-white bg-burgundy hover:bg-burgundyHover border border-burgundy rounded-base transition-colors shadow-xs cursor-pointer"
-                  title="Download size chart image directly"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white hover:bg-slate-100 text-slate-700 hover:text-[#1E40AF] border border-slate-200 transition-colors cursor-pointer"
+                  title="Download size chart image"
+                  aria-label="Download size chart image"
                 >
                   {isDownloading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   ) : (
-                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <Download className="w-4 h-4 shrink-0" />
                   )}
-                  <span className="whitespace-nowrap">{isDownloading ? 'Downloading...' : 'Download Image'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-zinc-400 hover:text-burgundy hover:bg-red-50 transition-colors"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer"
                   aria-label="Close size guide"
                 >
-                  <X className="w-5 h-5 shrink-0" />
+                  <X className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             </div>
 
-            {/* Region Selector Tabs */}
-            <div className="px-4 py-2.5 bg-red-50/40 border-b border-red-100 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-burgundy font-bold mr-1 whitespace-nowrap shrink-0">
-                Standard:
-              </span>
-              {(Object.keys(SIZE_CHART_CONFIG) as SizeChartRegion[]).map((regionKey) => {
-                const config = SIZE_CHART_CONFIG[regionKey];
-                const isActive = activeRegion === regionKey;
-                return (
-                  <button
-                    key={regionKey}
-                    type="button"
-                    onClick={() => {
-                      if (activeRegion !== regionKey) {
-                        setIsImgLoading(true);
-                        setActiveRegion(regionKey);
-                        onRegionChange?.(regionKey);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 whitespace-nowrap shrink-0 rounded-base text-xs font-mono font-bold transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-burgundy text-white shadow-xs border border-burgundy'
-                        : 'bg-white text-zinc-700 hover:text-burgundy border border-zinc-200 hover:border-red-300'
-                    }`}
-                  >
-                    <RegionFlagIcon region={regionKey} className="w-4 h-3 shrink-0" />
-                    <span className="whitespace-nowrap">{config.shortName}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Image Note Bar (No redundant title, description, or download buttons) */}
-            <div className="px-4 py-2 bg-zinc-50 border-b border-zinc-200 text-xs text-zinc-600 font-mono flex items-center gap-1.5">
-              <span className="font-bold text-ink">Note:</span>
-              <span>{activeConfig.note}</span>
-            </div>
-
-            {/* Chart Image Display Canvas */}
-            <div className="relative flex-1 overflow-auto p-3 sm:p-6 bg-zinc-900/5 flex items-center justify-center min-h-[280px]">
+            {/* Chart Image Display Canvas — Tight Fit, Zero Wasted Space */}
+            <div className="relative flex-1 overflow-auto p-2 sm:p-3 bg-slate-100/70 flex items-center justify-center">
               {isImgLoading && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 backdrop-blur-xs z-10 gap-2">
-                  <div className="w-7 h-7 border-2 border-burgundy border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs font-mono font-semibold text-burgundy">
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-xs z-10 gap-2">
+                  <div className="w-7 h-7 border-2 border-[#1E40AF] border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs font-mono font-semibold text-[#1E40AF]">
                     Loading {activeConfig.name}...
                   </span>
                 </div>
               )}
 
               <div
-                className={`transition-all duration-200 cursor-pointer ${
-                  isZoomed ? 'scale-125 origin-top' : 'scale-100'
+                className={`w-full flex justify-center transition-all duration-200 cursor-zoom-in ${
+                  isZoomed ? 'scale-125 origin-top cursor-zoom-out' : 'scale-100'
                 }`}
                 onClick={() => setIsZoomed((prev) => !prev)}
                 title={isZoomed ? 'Click to zoom out' : 'Click to zoom in'}
@@ -222,41 +195,8 @@ export const SizeChartModal: React.FC<SizeChartModalProps> = ({
                   src={activeConfig.url}
                   alt={`${activeConfig.name} Sports Apparel Size Chart`}
                   onLoad={() => setIsImgLoading(false)}
-                  className="max-w-full max-h-[58vh] object-contain rounded-base shadow-md border border-zinc-200 bg-white select-none"
+                  className="w-full h-auto max-h-[80vh] object-contain rounded-xl shadow-sm border border-slate-200 bg-white select-none"
                 />
-              </div>
-            </div>
-
-            {/* Footer Bar */}
-            <div className="p-3 sm:p-4 bg-zinc-50 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2 text-muted text-xs">
-                <button
-                  type="button"
-                  onClick={() => setIsZoomed((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-burgundy font-mono font-bold hover:underline"
-                >
-                  {isZoomed ? (
-                    <>
-                      <Minimize2 className="w-3.5 h-3.5" />
-                      <span>Zoom Out</span>
-                    </>
-                  ) : (
-                    <>
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span>Zoom In</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-5 py-2 text-xs font-mono font-bold bg-burgundy hover:bg-burgundyHover text-white rounded-base transition-colors shadow-xs cursor-pointer"
-                >
-                  Done
-                </button>
               </div>
             </div>
           </motion.div>
