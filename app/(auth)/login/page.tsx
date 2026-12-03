@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
   Loader2,
@@ -48,6 +49,7 @@ function LoginFormContent() {
   const [otpType, setOtpType] = useState<'signup' | 'recovery' | 'email'>('signup');
   const [resendCooldown, setResendCooldown] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   // Password reset state (after verifying recovery code)
   const [isResettingPassword, setIsResettingPassword] = useState(false);
@@ -69,12 +71,18 @@ function LoginFormContent() {
     setMounted(true);
   }, []);
 
-  // Clear errors when switching modes
+  // Clear errors when switching modes & smoothly scroll signup form into full view
   useEffect(() => {
     setLoginError(null);
     setEmailError(null);
     setPasswordError(null);
     setGeneralMessage(null);
+    if (mode === 'signup' && cardRef.current) {
+      const t = setTimeout(() => {
+        cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, 240);
+      return () => clearTimeout(t);
+    }
   }, [mode]);
 
   // Resend cooldown timer countdown
@@ -424,7 +432,7 @@ function LoginFormContent() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xl text-white select-none">
         <div className="max-w-md w-full mx-4 p-8 sm:p-10 bg-white text-zinc-900 rounded-3xl text-center shadow-2xl relative overflow-hidden border border-zinc-100">
-          <div className="w-16 h-16 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-center mx-auto mb-5 text-blue-600">
+          <div className="w-16 h-16 bg-zinc-100 rounded-2xl border border-zinc-200 flex items-center justify-center mx-auto mb-5 text-zinc-900">
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-extrabold tracking-tight mb-2">Authenticated</h2>
@@ -432,7 +440,7 @@ function LoginFormContent() {
             Loading your portal dashboard...
           </p>
           <div className="w-40 h-1.5 bg-zinc-100 rounded-full overflow-hidden mx-auto">
-            <div className="h-full bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full animate-pulse w-full" />
+            <div className="h-full bg-zinc-900 rounded-full animate-pulse w-full" />
           </div>
         </div>
       </div>
@@ -442,11 +450,11 @@ function LoginFormContent() {
   const { title, subtitle } = getTitles();
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between font-sans antialiased selection:bg-blue-600 selection:text-white">
-      {/* Royal Blue & Kinetic Cyan Fluid Wave Background */}
+    <div className="min-h-screen relative flex flex-col justify-between font-sans antialiased selection:bg-zinc-900 selection:text-white">
+      {/* Black & Charcoal Fluid Wave Background */}
       <RoyalBlueWaveBackground />
 
-      {/* Top Header Bar (ClickUp Header Architecture — Right Action Button) */}
+      {/* Top Header Bar */}
       <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-4 sm:pt-5 pb-1 flex items-center justify-end relative z-10">
         <div className="flex items-center gap-3 text-xs sm:text-sm">
           {!isVerifyingOtp && !isResettingPassword && (
@@ -457,7 +465,7 @@ function LoginFormContent() {
                   <button
                     type="button"
                     onClick={() => setMode('signup')}
-                    className="px-4 py-2 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/20 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl font-bold text-white bg-zinc-900 hover:bg-black shadow-sm transition-all cursor-pointer"
                   >
                     Sign up
                   </button>
@@ -468,7 +476,7 @@ function LoginFormContent() {
                   <button
                     type="button"
                     onClick={() => setMode('signin')}
-                    className="px-4 py-2 rounded-xl font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl font-bold text-zinc-900 bg-zinc-100 hover:bg-zinc-200 transition-all cursor-pointer"
                   >
                     Log in
                   </button>
@@ -489,8 +497,13 @@ function LoginFormContent() {
       </header>
 
       {/* Main Centered Floating Card — Shifted Upwards to Fit Viewport Instantly */}
-      <main className="w-full max-w-[440px] mx-auto px-4 mt-2 sm:mt-4 md:mt-6 mb-auto pb-6 relative z-10">
-        <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(30,58,138,0.12)] border border-zinc-100/80 p-6 sm:p-8 relative transition-all duration-300">
+      <main className="w-full max-w-[440px] mx-auto px-4 mt-2 sm:mt-4 md:mt-6 mb-auto pb-8 relative z-10">
+        <motion.div
+          ref={cardRef}
+          layout
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(9,9,11,0.12)] border border-zinc-200/80 p-6 sm:p-8 relative"
+        >
           
           {/* Card Header */}
           <div className="text-center mb-5">
@@ -536,7 +549,7 @@ function LoginFormContent() {
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                       onPaste={handleOtpPaste}
-                      className="w-11 h-12 text-center text-lg font-bold rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 outline-none transition"
+                      className="w-11 h-12 text-center text-lg font-bold rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-4 focus:ring-zinc-200 text-zinc-900 outline-none transition"
                       autoFocus={idx === 0}
                     />
                   ))}
@@ -546,7 +559,7 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-4 bg-zinc-900 hover:bg-black text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-zinc-900/15 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify Code'}
               </button>
@@ -563,7 +576,7 @@ function LoginFormContent() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={resendCooldown > 0 || loading}
-                  className="font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-40 cursor-pointer"
+                  className="font-semibold text-zinc-900 hover:text-black underline disabled:opacity-40 cursor-pointer"
                 >
                   {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
                 </button>
@@ -582,7 +595,7 @@ function LoginFormContent() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full px-4 pr-11 py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-sm outline-none transition"
+                    className="w-full px-4 pr-11 py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-4 focus:ring-zinc-200 text-zinc-900 text-sm outline-none transition"
                     required
                   />
                   <button
@@ -599,7 +612,7 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-4 bg-zinc-900 hover:bg-black text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-zinc-900/15 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save New Password & Enter'}
               </button>
@@ -645,24 +658,33 @@ function LoginFormContent() {
               </div>
 
               <form onSubmit={handleAuth} className="space-y-3.5">
-                {mode === 'signup' && (
-                  <div>
-                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                      Your Name / Organization
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                      <input
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="John Doe"
-                        className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {mode === 'signup' && (
+                    <motion.div
+                      key="signup-name-field"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
+                        Your Name / Organization
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                        <input
+                          type="text"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          placeholder="John Doe"
+                          className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-4 focus:ring-zinc-200 text-zinc-900 text-xs sm:text-sm outline-none transition"
+                          required
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <div>
                   <label className="block text-xs font-bold text-zinc-700 mb-1.5">
@@ -675,7 +697,7 @@ function LoginFormContent() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
+                      className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-4 focus:ring-zinc-200 text-zinc-900 text-xs sm:text-sm outline-none transition"
                       required
                     />
                   </div>
@@ -690,7 +712,7 @@ function LoginFormContent() {
                         <button
                           type="button"
                           onClick={() => setMode('forgot')}
-                          className="text-xs font-medium text-blue-600 underline hover:text-blue-700 cursor-pointer"
+                          className="text-xs font-medium text-zinc-700 underline hover:text-black cursor-pointer"
                         >
                           Forgot Password?
                         </button>
@@ -703,7 +725,7 @@ function LoginFormContent() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Minimum 6 characters"
-                        className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-zinc-900 text-xs sm:text-sm outline-none transition"
+                        className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-4 focus:ring-zinc-200 text-zinc-900 text-xs sm:text-sm outline-none transition"
                         required
                       />
                       <button
@@ -721,7 +743,7 @@ function LoginFormContent() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:via-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/25 hover:shadow-lg hover:shadow-blue-500/35 active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-3.5 px-4 bg-zinc-900 hover:bg-black text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-zinc-900/15 hover:shadow-lg active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-2"
                 >
                   {loading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -743,7 +765,7 @@ function LoginFormContent() {
                     <button
                       type="button"
                       onClick={() => setMode('signup')}
-                      className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                      className="font-bold text-zinc-900 hover:text-black hover:underline cursor-pointer"
                     >
                       Sign up
                     </button>
@@ -754,7 +776,7 @@ function LoginFormContent() {
                     <button
                       type="button"
                       onClick={() => setMode('signin')}
-                      className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                      className="font-bold text-zinc-900 hover:text-black hover:underline cursor-pointer"
                     >
                       Log in
                     </button>
@@ -763,7 +785,7 @@ function LoginFormContent() {
                   <button
                     type="button"
                     onClick={() => setMode('signin')}
-                    className="font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                    className="font-bold text-zinc-900 hover:text-black hover:underline cursor-pointer"
                   >
                     Back to Log in
                   </button>
@@ -771,11 +793,11 @@ function LoginFormContent() {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
 
-        {/* Discreet Legal Footer (Google OAuth Compliance) */}
+        {/* Discreet Legal Footer */}
         <p className="text-[11px] text-zinc-400 text-center mt-3.5 leading-relaxed">
-          Protected by reCAPTCHA. Google{' '}
+          HR Sports{' '}
           <Link href="/privacy-policy" className="underline hover:text-zinc-600">
             Privacy Policy
           </Link>{' '}
@@ -787,14 +809,14 @@ function LoginFormContent() {
         </p>
       </main>
 
-      {/* Floating Help Pill (ClickUp Style) */}
+      {/* Floating Help Pill */}
       <div className="fixed bottom-6 right-6 z-20 hidden sm:block">
         <Link
           href="/contact"
           className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white text-zinc-700 hover:text-zinc-900 border border-zinc-200/80 shadow-lg text-xs font-semibold backdrop-blur-md transition-all hover:scale-105 active:scale-95"
           title="Contact Customer Support"
         >
-          <HelpCircle className="w-4 h-4 text-blue-600" />
+          <HelpCircle className="w-4 h-4 text-zinc-900" />
           <span>Help</span>
         </Link>
       </div>
@@ -807,7 +829,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC]">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+          <Loader2 className="w-8 h-8 animate-spin text-zinc-900" />
         </div>
       }
     >
