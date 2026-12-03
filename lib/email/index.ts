@@ -130,7 +130,7 @@ export const platformEmails = {
       emailType: 'staff_message_alert',
       sender: EMAIL_SENDERS.INQUIRY,
       to: params.to,
-      subject: `💬 New Message from ${params.senderName} (Ref #${params.referenceId}) | HR Sports`,
+      subject: `New Message on Inquiry #${params.referenceId} | HR Sports`,
       html,
       relatedId: params.referenceId,
       idempotencyKey: params.messageId ? `msg_alert_${params.messageId}` : undefined,

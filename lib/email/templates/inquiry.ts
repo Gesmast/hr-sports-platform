@@ -127,7 +127,7 @@ export function renderDesignProofReadyEmail(params: {
     </p>
 
     <p style="font-size:14px; line-height:1.55; margin:0 0 22px 0; color:#1C1E21;">
-      <strong>${params.designerName}</strong> has prepared your design mockup and color specifications for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).
+      <strong>The HR Sports Design Team</strong> has prepared your design mockup and color specifications for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).
     </p>
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
@@ -287,7 +287,7 @@ export function renderStaffMessageAlertEmail(params: {
     </p>
 
     <p style="font-size:14px; line-height:1.55; margin:0 0 20px 0; color:#1C1E21;">
-      <strong>${params.senderName}</strong> from HR Sports sent you a message regarding your inquiry:
+      <strong>The HR Sports Team</strong> sent you a message regarding your inquiry:
     </p>
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
@@ -304,7 +304,7 @@ export function renderStaffMessageAlertEmail(params: {
   `;
 
   return renderEmailLayout({
-    title: `New Message from ${params.senderName} (Ref #${params.referenceId}) | HR Sports`,
+    title: `New Message on Inquiry #${params.referenceId} | HR Sports`,
     previewText: `New message on Inquiry #${params.referenceId}: "${params.messageText.substring(0, 80)}..."`,
     contentHtml,
     isNoReply: true,

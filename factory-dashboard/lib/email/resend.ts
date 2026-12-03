@@ -131,33 +131,39 @@ export const emailNotifications = {
   },
 
   /**
-   * 1. 3D Design Mockup Ready for Client Approval
+   * 1. Design Mockup Ready for Client Approval
    */
   async sendDesignMockupReady(params: {
     to: string;
     clientName: string;
     referenceId: string;
     garmentType: string;
-    designerName: string;
+    designerName?: string;
     portalUrl?: string;
   }): Promise<SendEmailResult> {
     const portalUrl = params.portalUrl || `${PORTAL_URL}/inquiries/${params.referenceId}`;
     const bodyContent = `
-      <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 0;">3D Design Proof Ready for Review</h2>
-      <p>Hello <strong>${params.clientName}</strong>,</p>
-      <p>Our designer <strong>${params.designerName}</strong> has prepared your 3D mockup and pattern specifications for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).</p>
-      <div style="background-color: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 16px; margin: 18px 0;">
-        <h4 style="margin: 0 0 6px 0; font-size: 13px; text-transform: uppercase; color: #0F172A;">Client Review & Approval</h4>
-        <p style="margin: 0 0 12px 0; font-size: 13px; color: #475569;">Please review the design in your client portal. Once approved, our team will release your formal price quotation.</p>
-        <a href="${portalUrl}" class="btn" target="_blank" style="display: inline-block; background-color: #1D4ED8; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 10px 20px; text-decoration: none; border-radius: 6px;">Review & Approve Design &rarr;</a>
-      </div>
+      <h1 style="font-size:24px; line-height:1.25; font-weight:700; color:#1C1E21; margin:0 0 18px 0;">Design Proof Ready for Review</h1>
+      <p style="font-size:14px; line-height:1.55; margin:0 0 14px 0; color:#1C1E21;">Hi ${params.clientName},</p>
+      <p style="font-size:14px; line-height:1.55; margin:0 0 22px 0; color:#1C1E21;"><strong>The HR Sports Design Team</strong> has prepared your design mockup and specifications for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+          <td bgcolor="#F0F2F5" style="background-color:#F0F2F5; border-radius:8px; padding:18px 20px;">
+            <div style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#65676B; margin-bottom:6px;">Next Step: Client Approval</div>
+            <p style="margin:0; font-size:13px; color:#1C1E21; line-height:1.55;">Please review the design in your client portal. Once approved, our team will release your formal price quotation.</p>
+          </td>
+        </tr>
+      </table>
     `;
 
-    const html = wrapEmail(`Design Ready — Ref #${params.referenceId}`, bodyContent);
+    const html = wrapEmail(`Design Proof Ready — Ref #${params.referenceId}`, bodyContent, {
+      label: 'Review & Approve Design',
+      url: portalUrl,
+    });
     return this.sendEmail({
       sender: SENDERS.INQUIRY,
       to: params.to,
-      subject: `Your 3D Design Proof is Ready — Ref #${params.referenceId} | HR Sports`,
+      subject: `Design Proof Ready — Ref #${params.referenceId} | HR Sports`,
       html,
       emailType: 'design_proof_ready',
       relatedId: params.referenceId,
@@ -218,26 +224,30 @@ export const emailNotifications = {
     messageSnippet?: string;
     messageText?: string;
   }): Promise<SendEmailResult> {
-    const sender = params.staffName || params.senderName || 'Our Team';
+    const sender = 'The HR Sports Team';
     const textSnippet = params.messageSnippet || params.messageText || 'You have received a new update on your inquiry.';
     const portalUrl = `${PORTAL_URL}/inquiries/${params.referenceId}`;
     const bodyContent = `
-      <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 0;">New Message from Factory Team</h2>
-      <p>Hello <strong>${params.clientName}</strong>,</p>
-      <p><strong>${sender}</strong> sent you a message regarding your Inquiry <strong>#${params.referenceId}</strong>:</p>
-      <div style="background-color: #F8FAFC; border-left: 4px solid #1D4ED8; border: 1px solid #CBD5E1; border-radius: 6px; padding: 16px; margin: 18px 0; font-size: 14px; color: #1E293B; font-style: italic;">
-        "${textSnippet}"
-      </div>
-      <div style="margin: 20px 0;">
-        <a href="${portalUrl}" class="btn" target="_blank" style="display: inline-block; background-color: #1D4ED8; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 10px 20px; text-decoration: none; border-radius: 6px;">Open Chat in Portal &rarr;</a>
-      </div>
+      <h1 style="font-size:24px; line-height:1.25; font-weight:700; color:#1C1E21; margin:0 0 18px 0;">New message on Inquiry #${params.referenceId}</h1>
+      <p style="font-size:14px; line-height:1.55; margin:0 0 14px 0; color:#1C1E21;">Hi ${params.clientName},</p>
+      <p style="font-size:14px; line-height:1.55; margin:0 0 20px 0; color:#1C1E21;"><strong>${sender}</strong> sent you a message regarding your inquiry:</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+          <td bgcolor="#F0F2F5" style="background-color:#F0F2F5; border-left:4px solid #1E40AF; border-radius:0 8px 8px 0; padding:18px 20px; font-size:14px; line-height:1.6; color:#1C1E21;">
+            "${textSnippet}"
+          </td>
+        </tr>
+      </table>
     `;
 
-    const html = wrapEmail(`New Message on #${params.referenceId}`, bodyContent);
+    const html = wrapEmail(`New Message on #${params.referenceId}`, bodyContent, {
+      label: 'Reply in Client Portal',
+      url: portalUrl,
+    });
     return this.sendEmail({
       sender: SENDERS.SUPPORT,
       to: params.to,
-      subject: `New Message from ${sender} — Ref #${params.referenceId} | HR Sports`,
+      subject: `New Message on Inquiry #${params.referenceId} | HR Sports`,
       html,
       emailType: 'staff_chat_message',
       relatedId: params.referenceId,
