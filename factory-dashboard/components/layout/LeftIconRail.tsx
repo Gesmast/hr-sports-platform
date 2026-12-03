@@ -82,6 +82,7 @@ export function LeftIconRail({ onOpenDrawer, isDrawerOpen }: LeftIconRailProps) 
     {
       group: isUrdu ? 'ویب' : 'Web',
       items: [
+        { name: isUrdu ? 'کیٹلاگ' : 'Catalog', href: '/website-management/catalog', icon: Shirt },
         { name: isUrdu ? 'تھیم' : 'Theme', href: '/website-management/theme-editor', icon: Sparkles },
         { name: isUrdu ? 'پالیسیاں' : 'Policies', href: '/website-management/policies', icon: FileText },
         { name: isUrdu ? 'سیٹنگز' : 'Settings', href: '/website-management/settings', icon: Settings },

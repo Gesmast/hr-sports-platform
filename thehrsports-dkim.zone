@@ -1,0 +1,4 @@
+$ORIGIN thehrsports.com.
+$TTL 300
+
+dkim._domainkey    300    IN    TXT    "v=DKIM1;k=rsa;t=s;s=email;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuz7PafXaZP4b6JUV1cvsJzVkHWYcGfCIm1shMbHkMPJtllCmGUnIOvvckdmvuWJsKD7SemWoZc7tk1NM6lwTiIzzmL2XOdTFc5cy2phMHDiyOpfyqyQoxaAaKikOzHkPreps/OBE1icUGrJuPWyLS61iCOmLUoPzXqyqswZDlUDG+sMEFT59+3Hv/bHgAGAlHq50FuFa8H8liPmopbCDatjCPGpydQbslDqP5F/CoUpxO4f27TCtu2HsNUWSgRcYVMWJ6s3mzxaejnvp4+bjzfoQmlsudIZ8Nk8GMJv2qVWNXkYL3RZyMbhsEqcAZozF2Xw0mnFNzmUU4lsHF8LwoQIDAQAB"

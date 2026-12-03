@@ -1,48 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GetObjectCommand } from '@aws-sdk/client-s3';
-import { r2Client, R2_BUCKET_NAME } from '@/lib/r2';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+const s3Client = new S3Client({
+  region: 'auto',
+  endpoint: process.env.R2_ENDPOINT || '',
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+  },
+});
+
+const R2_BUCKET = process.env.R2_BUCKET_NAME || 'hr-sports-inquiries';
+
+export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const key = searchParams.get('key') || searchParams.get('path');
-    const filename = searchParams.get('filename') || key?.split('/').pop() || 'document';
-
+    const key = req.nextUrl.searchParams.get('key');
     if (!key) {
-      return NextResponse.json({ error: 'Storage key or path is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Missing key' }, { status: 400 });
+    }
+
+    // Restrict public proxy to catalog/ and drafts/ keys
+    if (!key.startsWith('catalog/') && !key.startsWith('drafts/')) {
+      return NextResponse.json({ error: 'Forbidden key prefix' }, { status: 403 });
     }
 
     const command = new GetObjectCommand({
-      Bucket: R2_BUCKET_NAME,
+      Bucket: R2_BUCKET,
       Key: key,
     });
-
-    const response = await r2Client.send(command);
+    const response = await s3Client.send(command);
 
     if (!response.Body) {
-      return NextResponse.json({ error: 'Empty file received from storage' }, { status: 404 });
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const byteArray = await response.Body.transformToByteArray();
+    const bytes = await response.Body.transformToByteArray();
     const contentType = response.ContentType || 'application/octet-stream';
 
-    return new NextResponse(Buffer.from(byteArray), {
+    return new NextResponse(Buffer.from(bytes), {
       status: 200,
       headers: {
         'Content-Type': contentType,
-        'Content-Disposition': `inline; filename="${encodeURIComponent(filename)}"`,
-        'Content-Length': byteArray.length.toString(),
-        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=43200',
+        'Cache-Control': key.startsWith('catalog/')
+          ? 'public, max-age=31536000, immutable'
+          : 'private, max-age=3600',
       },
     });
-  } catch (err: any) {
-    console.error('[R2 Storage Stream Error]:', err);
-    if (err.name === 'NoSuchKey') {
-      return NextResponse.json({ error: 'File not found in Cloudflare R2' }, { status: 404 });
-    }
-    return NextResponse.json(
-      { error: err?.message || 'Failed to retrieve file from storage' },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Storage fetch failed';
+    return NextResponse.json({ error: msg }, { status: 404 });
   }
 }

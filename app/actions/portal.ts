@@ -866,26 +866,39 @@ export async function getUserOrders() {
   return orders;
 }
 
-export async function getOrderDetails(orderId: string) {
+export async function getOrderDetails(orderIdOrNumber: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: order, error } = await supabase
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderIdOrNumber);
+
+  let query = supabase
     .from('orders')
     .select(`
       *,
       inquiry:inquiries(reference_id, garment_type),
       quote:quotes(quote_number, lead_time),
-      tracking_stages:order_tracking_stages(*)
+      tracking_stages:order_tracking_stages(*),
+      items:order_items(*, roster:order_roster_entries(*)),
+      payments:order_payments(*),
+      events:order_events(*)
     `)
-    .eq('id', orderId)
-    .single();
+    .eq('user_id', user.id);
+
+  query = isUuid ? query.eq('id', orderIdOrNumber) : query.eq('order_number', orderIdOrNumber);
+
+  const { data: order, error } = await query.single();
 
   if (error || !order) return null;
 
   if (order.tracking_stages) {
     order.tracking_stages.sort((a: any, b: any) => a.stage_index - b.stage_index);
+  }
+  if (order.events) {
+    order.events.sort(
+      (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
   }
 
   return order;

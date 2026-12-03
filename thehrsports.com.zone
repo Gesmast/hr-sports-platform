@@ -1,0 +1,39 @@
+; ====================================================================
+; BIND Zone File for thehrsports.com
+; Configured for:
+;   1. Main Corporate Website (thehrsports.com & www.thehrsports.com) -> Port 3000
+;   2. Manufacturing Dashboard (company.thehrsports.com)             -> Port 3001
+;   3. Portal (portal.thehrsports.com)                              -> VPS
+;   4. Mailcow Email Suite (mail.thehrsports.com, MX, SPF, DMARC)    -> VPS
+; Server IP: 187.126.9.21
+; ====================================================================
+
+$ORIGIN thehrsports.com.
+$TTL 14400
+
+; --- 1. Main Website & Web Records ---
+@                       IN  A       187.126.9.21
+www                     IN  A       187.126.9.21
+
+; --- 2. Manufacturing Dashboard & Portal Subdomains ---
+company                 IN  A       187.126.9.21
+portal                  IN  A       187.126.9.21
+
+; --- 3. Mailcow Mail Server Host Records ---
+mail                    IN  A       187.126.9.21
+autodiscover            IN  A       187.126.9.21
+autoconfig              IN  A       187.126.9.21
+
+; --- 4. Mail Exchange (MX) Record ---
+@                       IN  MX  10  mail.thehrsports.com.
+
+; --- 5. SPF (Sender Policy Framework) Record ---
+@                       IN  TXT     "v=spf1 mx a:mail.thehrsports.com ip4:187.126.9.21 ~all"
+
+; --- 6. DMARC Security Policy Record ---
+_dmarc                  IN  TXT     "v=DMARC1; p=none; sp=none;"
+
+; --- 7. Webmail & Client Autoconfig SRV Records ---
+_autodiscover._tcp      IN  SRV 0 1 443 mail.thehrsports.com.
+_imaps._tcp             IN  SRV 0 1 993 mail.thehrsports.com.
+_submission._tcp        IN  SRV 0 1 587 mail.thehrsports.com.

@@ -200,6 +200,12 @@ export function Sidebar({
           roles: ['owner', 'usman', 'hamza'],
         },
         {
+          name: isUrdu ? 'پینڈنگ آرڈرز' : isRoman ? 'Pending Orders' : 'Pending Approvals',
+          href: '/orders/pending',
+          icon: CheckCircle,
+          roles: ['owner', 'usman', 'hamza'],
+        },
+        {
           name: isUrdu ? 'پروموشنز و نیوز لیٹر' : isRoman ? 'Promotions aur News' : 'Promotions & News',
           href: '/promotions',
           icon: Mail,
@@ -303,6 +309,12 @@ export function Sidebar({
     {
       title: isUrdu ? 'ویب سائٹ مینجمنٹ' : isRoman ? 'WEBSITE KI SETTINGS' : 'WEBSITE MANAGEMENT',
       items: [
+        {
+          name: isUrdu ? 'اپیرل کیٹلاگ' : isRoman ? 'Apparel Catalog' : 'Apparel Catalog',
+          href: '/website-management/catalog',
+          icon: Shirt,
+          roles: ['owner', 'hamza', 'usman'],
+        },
         {
           name: isUrdu ? 'تھیم و مواد ایڈیٹر' : isRoman ? 'Theme aur Content Editor' : 'Visual Theme & Content Editor',
           href: '/website-management/theme-editor',

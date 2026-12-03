@@ -1,0 +1,9 @@
+$ORIGIN thehrsports.com.
+$TTL 14400
+
+; Main Website
+@                       IN  A       187.126.9.21
+www                     IN  A       187.126.9.21
+
+; Manufacturing Dashboard
+company                 IN  A       187.126.9.21

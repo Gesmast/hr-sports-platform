@@ -99,6 +99,7 @@ export function OverlayDrawer({ isOpen, onClose }: OverlayDrawerProps) {
     {
       title: isUrdu ? 'ویب سائٹ مینجمنٹ' : isRoman ? 'Website Management' : 'WEBSITE MANAGEMENT',
       items: [
+        { name: isUrdu ? 'اپیرل کیٹلاگ' : isRoman ? 'Apparel Catalog' : 'Apparel Catalog', href: '/website-management/catalog', icon: Shirt },
         { name: isUrdu ? 'تھیم ایڈیٹر' : isRoman ? 'Theme Editor' : 'Visual Theme Editor', href: '/website-management/theme-editor', icon: Sparkles },
         { name: isUrdu ? 'پالیسیاں' : isRoman ? 'Policies' : 'Company Policies', href: '/website-management/policies', icon: FileText },
         { name: isUrdu ? 'ای میل سیٹنگز' : isRoman ? 'Email Settings' : 'Email & System Settings', href: '/website-management/settings', icon: Settings },

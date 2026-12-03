@@ -1,0 +1,126 @@
+﻿DEVELOPMENT AGREEMENT
+HR Sports — Corporate Website, Client Portal & Company Portal
+
+
+1. Parties
+Service Provider ("Developer"): Shahmeer Adnan
+Client ("Company"): HR Sports
+This Agreement ("Contract") is made between the Developer and the Client for the design, development, and deployment of a corporate website with an integrated client portal and company portal, as described in the scope of work below.
+2. Project Overview
+The Developer will design and build a production website for HR Sports, an OEM clothing and sports apparel manufacturer, using Next.js and React. The project includes:
+* A public marketing website functioning as the company's primary landing page, with product categories, company information, and an inquiry system.
+* A client portal allowing customers to log in and view their inquiry and order history.
+* A company portal allowing HR Sports staff to manage inquiries, orders, customers, and view business analytics, with role-based access control.
+* A structured PDF generation system that compiles inquiry details into a formatted document.
+* Deployment on Hostinger hosting and initial SEO setup for search engine indexing.
+The full breakdown of deliverables is defined phase-by-phase in Section 3.
+3. Project Phases & Deliverables
+The project will be delivered in six (6) phases, completed in sequence. Each phase must be reviewed and approved by the Client before work on the next phase begins, in line with the payment structure described in Section 4.
+Phase 1: Discovery, Planning & Architecture
+* Finalize full requirements and feature list with HR Sports
+* Database schema design (products, inquiries, orders, users, roles)
+* Technical architecture setup: Next.js project structure, NextAuth configuration, hosting/environment plan
+* Wireframes / structure plan for public site, client portal, and company portal
+Phase Price: PKR 7,000
+Phase 2: Public Website
+* Landing page (hero, value proposition, trust signals)
+* Product/clothing category pages
+* About / Company info section
+* FAQ section
+* Contact page
+* Programmatic manufacturer country landing pages (/manufacturers/[country])
+Phase Price: PKR 20,000
+Phase 3: Inquiry System & PDF Generation
+* Inquiry form with validation
+* File upload for tech packs and 3D garment files (presigned URL + Cloudflare R2 storage)
+* Automated PDF compiler that structures inquiry details into a formatted document
+Phase Price: PKR 20,000
+Phase 4: Authentication & Client Portal
+* NextAuth-based login/authentication for customers
+* Client dashboard shell
+* Inquiry history view
+* Order history view
+Phase Price: PKR 20,000
+Phase 5: Company Portal — Admin, Roles, Orders & Accounting
+* Company-side authentication and role-based access control (owner-level vs staff-level permissions)
+* Customer management view
+* Inquiry management (assign, respond, track status)
+* Order management and current order tracking
+* Basic accounting module: invoicing and payment status tracking per order
+* Analytics dashboard: customer counts, recent inquiries, inquiry-to-order conversion, active order counts
+Phase Price: PKR 45,000
+Phase 6: Policies, Deployment & Launch
+* Shipping policy, return/refund policy, and order-issue policy pages
+* Terms & conditions page
+* Deployment to Hostinger (Business plan, standalone Next.js build)
+* SEO setup: meta tags, sitemap, schema markup, search engine indexing
+* Final testing, bug fixing, and handover
+Phase Price: PKR 20,000
+4. Payment Structure
+This is a progressive, phase-based payment plan. Payment for each phase is due upon Client review and approval of that phase's completed work, before the Developer begins the next phase. No phase will commence until payment for the preceding phase has been received in full.
+Phase
+	Description
+	% of Total
+	Amount (PKR)
+	1
+	Discovery, Planning & Architecture
+	5%
+	7,000
+	2
+	Public Website
+	15%
+	20,000
+	3
+	Inquiry System & PDF Generation
+	17%
+	20,000
+	4
+	Authentication & Client Portal
+	15%
+	20,000
+	5
+	Company Portal — Admin, Roles, Orders & Accounting
+	33%
+	45,000
+	6
+	Policies, Deployment & Launch
+	15%
+	20,000
+	
+
+	TOTAL PROJECT VALUE
+	100%
+	PKR 132,000
+	
+
+Payment process for each phase:
+* Developer completes the phase's listed deliverables.
+* Client reviews the completed work.
+* Upon Client approval, Client pays the amount due for that phase.
+* Developer begins the next phase only after payment is received.
+Total Project Value: PKR 132,000 (One Hundred Thirty-Two Thousand Pakistani Rupees only).
+5. Exclusions
+The following are not included in this Contract's fixed price and, if required, will be scoped and priced separately:
+* Ongoing hosting fees, domain renewal, and third-party service costs (e.g. Cloudflare R2 storage charges)
+* Post-launch maintenance, feature additions, or content updates beyond the agreed scope
+* Advanced accounting features beyond basic invoicing and payment status tracking (e.g. full ledgers, tax filing, bank reconciliation)
+* Paid advertising, marketing campaigns, or ongoing SEO management beyond initial setup and indexing
+6. Timeline
+Each phase will begin only after the preceding phase is approved and paid for. Estimated timelines per phase will be agreed upon at the start of that phase, based on availability of both parties and any feedback cycles required during review.
+7. Revisions & Changes
+Each phase includes reasonable revisions to align delivered work with the deliverables listed in Section 3. Requests that materially expand a phase's scope beyond what is listed will be treated as a change request, priced and agreed upon separately before work proceeds.
+8. Ownership
+Upon full payment of each phase, all code, design assets, and content produced specifically for that phase become the property of HR Sports. The Developer retains the right to reuse general-purpose, non-client-specific code patterns and techniques in future work.
+
+9. Agreement & Signatures
+By signing below, both parties agree to the scope, phased deliverables, and progressive payment structure outlined in this Contract.
+Developer
+                                                                          
+Signature
+Name: Shahmeer Adnan
+Date: _______________________
+Client (on behalf of HR Sports)
+                                                                          
+Signature
+Name: Muhammad Hafeez
+Date: _______________________

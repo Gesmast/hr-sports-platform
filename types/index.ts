@@ -201,3 +201,5 @@ export interface PortalOrder {
   productionProgressPercent: number;
   documents: OrderDocument[];
 }
+
+export * from './catalog';
