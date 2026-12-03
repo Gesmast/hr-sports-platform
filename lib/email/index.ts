@@ -110,7 +110,7 @@ export const platformEmails = {
       emailType: 'quotation_issued',
       sender: EMAIL_SENDERS.INQUIRY,
       to: params.to,
-      subject: `💼 Formal Quotation Issued — Ref #${params.referenceId} | HR Sports`,
+      subject: `Formal Quotation Issued — Ref #${params.referenceId} | HR Sports`,
       html,
       relatedId: params.referenceId,
       idempotencyKey: `quote_issued_${params.referenceId}_${params.validUntilIso}`,
@@ -148,7 +148,7 @@ export const platformEmails = {
       sender: EMAIL_SENDERS.SUPPORT,
       to: supportRecipient,
       replyTo: data.email,
-      subject: `📩 Contact Inquiry from ${data.name} | HR Sports Support`,
+      subject: `Contact Inquiry from ${data.name} | HR Sports Support`,
       html: adminHtml,
       relatedId: submissionId,
       idempotencyKey: `contact_fwd_${submissionId}`,
@@ -195,7 +195,7 @@ export const platformEmails = {
     const html = renderOrderStageUpdateEmail(params);
     const isDispatched = params.currentStageKey === 'dispatch' || params.currentStageKey === 'shipped';
     const subject = isDispatched
-      ? `🚚 Production Dispatched — Order #${params.orderNumber} | HR Sports`
+      ? `Production Dispatched — Order #${params.orderNumber} | HR Sports`
       : `Order Progress #${params.orderNumber}: ${params.currentStageName} | HR Sports`;
 
     return sendPlatformEmail({
