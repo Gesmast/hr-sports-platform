@@ -13,7 +13,7 @@ const defaultAnnouncementProps = {
   customTextSize: 12,
   paddingVertical: 'normal' as const,
   customPadding: 8,
-  backgroundColor: '#1E40AF',
+  backgroundColor: '#0A0A0A',
   textColor: '#FFFFFF',
   badgeBgColor: 'rgba(255, 255, 255, 0.2)',
   badgeTextColor: '#FFFFFF',
@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
             paddingVertical: 'normal',
             customPadding: 8,
             ...item.props,
-            backgroundColor: (!bg || bg === '#0A0A0A' || bg === '#000000') ? '#1E40AF' : bg,
+            backgroundColor: (!bg || bg === '#1E40AF') ? '#0A0A0A' : bg,
           };
         } else if (item && item.type === 'ClientReviews') {
           item.props = {
@@ -158,7 +158,7 @@ export async function GET(req: NextRequest) {
         announcementProps = {
           ...defaultAnnouncementProps,
           ...barItem.props,
-          backgroundColor: (!bg || bg === '#0A0A0A' || bg === '#000000') ? '#1E40AF' : bg,
+          backgroundColor: (!bg || bg === '#1E40AF') ? '#0A0A0A' : bg,
         };
       }
     }

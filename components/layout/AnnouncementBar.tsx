@@ -56,7 +56,7 @@ export function AnnouncementBar() {
     animation: 'marquee',
     speed: 5,
     pauseOnHover: true,
-    backgroundColor: '#1E40AF',
+    backgroundColor: '#0A0A0A',
     textColor: '#FFFFFF',
     badgeBgColor: 'rgba(255, 255, 255, 0.2)',
     badgeTextColor: '#FFFFFF',
