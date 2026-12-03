@@ -170,34 +170,36 @@ export async function updateUserProfile(formData: FormData): Promise<ActionRespo
 // -------------------------------------------------------------
 // 2. Inquiries Actions
 // -------------------------------------------------------------
+async function claimGuestInquiriesForUser(user: { id: string; email?: string | null }) {
+  if (!user.email) return;
+  try {
+    const admin = createAdminClient();
+    const { data: claimed } = await admin
+      .from('inquiries')
+      .update({ user_id: user.id })
+      .is('user_id', null)
+      .ilike('contact_email', user.email.trim())
+      .select('id');
+
+    if (claimed && claimed.length > 0) {
+      const claimedIds = claimed.map((row: any) => row.id);
+      await admin
+        .from('inquiry_attachments')
+        .update({ uploaded_by: user.id })
+        .in('inquiry_id', claimedIds)
+        .is('uploaded_by', null);
+    }
+  } catch (claimErr) {
+    console.warn('[claimGuestInquiriesForUser] Warning:', claimErr);
+  }
+}
+
 export async function getUserInquiries() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { currentInquiries: [], pastInquiries: [] };
 
-  // Safety net: claim any guest inquiries submitted with this verified email
-  if (user.email) {
-    try {
-      const admin = createAdminClient();
-      const { data: claimed } = await admin
-        .from('inquiries')
-        .update({ user_id: user.id })
-        .is('user_id', null)
-        .ilike('contact_email', user.email.trim())
-        .select('id');
-
-      if (claimed && claimed.length > 0) {
-        const claimedIds = claimed.map((row: any) => row.id);
-        await admin
-          .from('inquiry_attachments')
-          .update({ uploaded_by: user.id })
-          .in('inquiry_id', claimedIds)
-          .is('uploaded_by', null);
-      }
-    } catch (claimErr) {
-      console.warn('[getUserInquiries] Guest inquiry claim warning:', claimErr);
-    }
-  }
+  await claimGuestInquiriesForUser(user);
 
   const { data: inquiries, error } = await supabase
     .from('inquiries')
@@ -259,7 +261,11 @@ export async function getInquiryDetails(inquiryId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: inquiry, error } = await supabase
+  await claimGuestInquiriesForUser(user);
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inquiryId);
+
+  let query = supabase
     .from('inquiries')
     .select(`
       *,
@@ -289,9 +295,13 @@ export async function getInquiryDetails(inquiryId: string) {
         read_by_role,
         sender:profiles!inquiry_messages_sender_id_fkey(full_name, company_name)
       )
-    `)
-    .eq('id', inquiryId)
-    .single();
+    `);
+
+  query = isUuid
+    ? query.eq('id', inquiryId)
+    : query.ilike('reference_id', inquiryId.trim());
+
+  const { data: inquiry, error } = await query.single();
 
   if (error || !inquiry) {
     if (error) console.error('getInquiryDetails error:', error.message, error.hint);
@@ -308,7 +318,7 @@ export async function getInquiryDetails(inquiryId: string) {
 
   if (viewerProfile && (viewerProfile.role === 'usman' || viewerProfile.role === 'umair')) {
     await supabase.rpc('mark_inquiry_messages_read', {
-      p_inquiry_id: inquiryId,
+      p_inquiry_id: inquiry.id,
       p_staff_id: user.id,
       p_role: viewerProfile.role,
     });

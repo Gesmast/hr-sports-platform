@@ -118,36 +118,41 @@ export function renderDesignProofReadyEmail(params: {
   const portalUrl = `${EMAIL_CONFIG.CLIENT_PORTAL_URL}/inquiries/${params.referenceId}`;
 
   const contentHtml = `
-    <h1 style="font-size: 20px; font-weight: 800; color: #111111; margin: 0 0 16px 0;">
-      Your 3D design proof is ready for review
+    <h1 style="font-size:24px; line-height:1.25; font-weight:700; color:#1C1E21; margin:0 0 18px 0;">
+      Your design proof is ready for review
     </h1>
 
-    <p style="font-size: 15px; margin: 0 0 16px 0; color: #27272A;">
-      Hello <strong>${params.clientName}</strong>,
+    <p style="font-size:14px; line-height:1.55; margin:0 0 14px 0; color:#1C1E21;">
+      Hi ${params.clientName},
     </p>
 
-    <p style="font-size: 14px; margin: 0 0 20px 0; color: #3F3F46; line-height: 1.6;">
-      Our pattern designer <strong>${params.designerName}</strong> has prepared your vector mockups and color codes for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).
+    <p style="font-size:14px; line-height:1.55; margin:0 0 22px 0; color:#1C1E21;">
+      <strong>${params.designerName}</strong> has prepared your design mockup and color specifications for Inquiry <strong>#${params.referenceId}</strong> (${params.garmentType}).
     </p>
 
-    <div class="notice-box" style="background-color: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 18px; margin: 20px 0;">
-      <h3 style="font-size: 13px; font-weight: 700; text-transform: uppercase; margin: 0 0 8px 0; color: #0F172A;">
-        Next Step: Client Approval
-      </h3>
-      <p style="font-size: 13px; color: #475569; margin: 0 0 16px 0; line-height: 1.5;">
-        Please inspect the artwork, logo sizing, and seam alignment. Once you click approve in your portal, our accounts desk will calculate and release your formal quotation.
-      </p>
-      <a href="${portalUrl}" class="btn-primary" target="_blank" style="background-color: #111111; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 12px 22px; text-decoration: none; border-radius: 6px; display: inline-block;">
-        Review Proof & Approve Design &rarr;
-      </a>
-    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
+      <tr>
+        <td bgcolor="#F0F2F5" style="background-color:#F0F2F5; border-radius:8px; padding:18px 20px;">
+          <div style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#65676B; margin-bottom:6px;">
+            Next Step: Client Approval
+          </div>
+          <p style="font-size:13px; color:#1C1E21; margin:0; line-height:1.55;">
+            Please inspect the artwork, logo sizing, and layout. Once you approve it in your portal, our team will prepare your formal quotation.
+          </p>
+        </td>
+      </tr>
+    </table>
   `;
 
   return renderEmailLayout({
-    title: `3D Design Proof Ready — Ref #${params.referenceId} | HR Sports`,
+    title: `Design Proof Ready — Ref #${params.referenceId} | HR Sports`,
     previewText: `Your design proof for #${params.referenceId} is ready for approval.`,
     contentHtml,
     isNoReply: true,
+    portalLink: {
+      url: portalUrl,
+      label: 'Review Proof & Approve Design',
+    },
   });
 }
 

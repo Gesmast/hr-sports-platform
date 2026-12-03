@@ -64,13 +64,13 @@ export const platformEmails = {
       clientName: params.clientName,
       referenceId: params.referenceId,
       garmentType: params.garmentType,
-      designerName: params.designerName || 'CAD Lead',
+      designerName: params.designerName || 'Design Team',
     });
     return sendPlatformEmail({
       emailType: 'design_proof_ready',
       sender: EMAIL_SENDERS.INQUIRY,
       to: params.to,
-      subject: `🎨 3D Design Proof Ready — Ref #${params.referenceId} | HR Sports`,
+      subject: `Design Proof Ready — Ref #${params.referenceId} | HR Sports`,
       html,
       relatedId: params.referenceId,
       idempotencyKey: `proof_ready_${params.referenceId}`,
