@@ -25,7 +25,7 @@ interface RoleSelectorProps {
 }
 
 export function RoleSelector({ compact = false, className = '' }: RoleSelectorProps) {
-  const { currentUser, currentRole, isOwnerSession, switchUser, switchRole } = useRole();
+  const { currentUser, currentRole, isOwnerSession, isViewerSession, switchUser, switchRole } = useRole();
   const { t, isUrdu, isRoman } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (!isOwnerSession) {
+  if (!isOwnerSession && !isViewerSession) {
     return null;
   }
 
@@ -159,7 +159,10 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
           </div>
 
           <div className="py-1 space-y-0.5">
-            {PRESET_STAFF.map((staff) => {
+            {(isViewerSession && !isOwnerSession
+              ? PRESET_STAFF.filter((s) => s.role === 'hamza')
+              : PRESET_STAFF
+            ).map((staff) => {
               const isSelected = staff.id === currentUser.id;
               const badgeLabel = getRoleBadgeLabel(staff);
               return (

@@ -25,7 +25,7 @@ export function Header({
   onToggleMobileMenu,
 }: HeaderProps) {
   const { t, isUrdu, isRoman } = useI18n();
-  const { currentUser, currentRole, isOwnerSession, logout } = useRole();
+  const { currentUser, currentRole, isOwnerSession, isViewerSession, logout } = useRole();
 
   return (
     <header className="sticky top-0 z-40 w-full shrink-0 border-b border-border bg-surface/95 backdrop-blur-md px-3 sm:px-6 py-2.5 transition">
@@ -65,8 +65,8 @@ export function Header({
             </div>
           </Link>
 
-          {/* Dynamic Role Switcher in Header (Owner session only — stays visible while previewing staff roles) */}
-          {isOwnerSession && (
+          {/* Dynamic Role Switcher in Header (Owner session or Test Viewer previewing Coordinator) */}
+          {(isOwnerSession || isViewerSession) && (
             <div className="hidden md:block ml-0.5 sm:ml-2">
               <RoleSelector />
             </div>

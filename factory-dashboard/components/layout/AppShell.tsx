@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isViewerOnOwnerHome ||
     (isViewer && isUnfinishedRoute) ||
     (lockUnfinishedOnVps &&
-      ((currentRole !== 'owner' && !isViewer) || isUnfinishedRoute));
+      ((currentRole !== 'owner' && currentRole !== 'hamza' && !isViewer) || isUnfinishedRoute));
 
   // If not authenticated, display the Login Screen directly (SSR & Client match seamlessly)
   if (!isAuthenticated) {
