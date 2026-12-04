@@ -66,7 +66,7 @@ export function Header({
           </Link>
 
           {/* Dynamic Role Switcher in Header (Owner only) */}
-          {currentRole === 'owner' && (
+          {currentRole === 'owner' && currentUser?.email !== 'test@thehrsports.com' && (
             <div className="hidden md:block ml-0.5 sm:ml-2">
               <RoleSelector />
             </div>

@@ -183,6 +183,19 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           setIsAuthenticated(true);
           return;
         }
+        if (parsed?.id && parsed?.email) {
+          setCurrentUser({
+            id: parsed.id,
+            name: parsed.name || parsed.email.split('@')[0],
+            email: parsed.email,
+            role: (parsed.role || 'viewer') as AppRole,
+            title: parsed.role === 'viewer' ? 'Dashboard Viewer' : 'Authorized Staff',
+            department: 'Operations',
+            description: 'Authenticated database account',
+          });
+          setIsAuthenticated(true);
+          return;
+        }
       }
     } catch {
       // Ignore storage errors
@@ -310,6 +323,9 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchUser = (staffId: string) => {
+    if (currentUser?.role !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+      return;
+    }
     const found = PRESET_STAFF.find((s) => s.id === staffId);
     if (found) {
       setCurrentUser(found);
@@ -331,6 +347,9 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRole = (newRole: AppRole, staffId?: string) => {
+    if (currentUser?.role !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+      return;
+    }
     if (staffId) {
       switchUser(staffId);
       return;

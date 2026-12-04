@@ -41,6 +41,10 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  if (currentRole !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+    return null;
+  }
+
   const getRoleBadgeLabel = (staff: StaffProfile) => {
     switch (staff.role) {
       case 'owner':
