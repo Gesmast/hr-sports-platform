@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PRESET_STAFF } from '@/lib/auth/role-context';
+import { calculateInquiryTimers } from '@/lib/sla-engine';
 
 interface InquiryRow {
   id: string;
@@ -23,6 +24,8 @@ interface InquiryRow {
   quantity?: number;
   status?: string;
   assigned_designer_id?: string | null;
+  assigned_at?: string | null;
+  first_response_at?: string | null;
   created_at?: string;
   user?: {
     full_name?: string | null;
@@ -89,6 +92,7 @@ export function CoordinatorDashboardView() {
       setInquiries(inqJson.inquiries || []);
       setPendingOrders(ordJson.orders || []);
       setJobs(jobJson.jobs || []);
+      fetch('/api/admin/sla-check', { method: 'POST' }).catch(() => {});
     } catch (err) {
       console.error('Failed to load coordinator data:', err);
     } finally {
@@ -330,6 +334,12 @@ export function CoordinatorDashboardView() {
                   <tbody className="divide-y divide-border">
                     {inquiries.slice(0, 25).map((inq) => {
                       const assigned = designers.find((d) => d.id === inq.assigned_designer_id);
+                      const timers = calculateInquiryTimers({
+                        createdAt: inq.created_at,
+                        assignedAt: inq.assigned_at,
+                        firstResponseAt: inq.first_response_at,
+                        isAssigned: Boolean(inq.assigned_designer_id),
+                      });
                       return (
                         <tr key={inq.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                           <td className="px-4 py-3 font-mono font-medium text-ink">
@@ -344,10 +354,44 @@ export function CoordinatorDashboardView() {
                               {inq.garment_type || 'Custom Apparel'} • {inq.quantity || 0} pcs
                             </div>
                           </td>
-                          <td className="px-4 py-3">
-                            <span className="px-2 py-0.5 rounded border border-border bg-white dark:bg-slate-900 text-ink">
+                          <td className="px-4 py-3 space-y-1">
+                            <span className="inline-block px-2 py-0.5 rounded border border-border bg-white dark:bg-slate-900 text-ink">
                               {(inq.status || 'pending').replace(/_/g, ' ')}
                             </span>
+                            <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                              <span
+                                className={
+                                  timers.master24h.isOverdue
+                                    ? 'text-red-600 font-semibold'
+                                    : timers.master24h.status === 'MET'
+                                    ? 'text-emerald-600'
+                                    : 'text-muted'
+                                }
+                              >
+                                24h: {timers.master24h.isOverdue ? `-${timers.master24h.formattedOverdue}` : timers.master24h.formattedRemaining}
+                              </span>
+                              {!inq.assigned_designer_id ? (
+                                <span
+                                  className={
+                                    timers.coordinator2h.isOverdue ? 'text-red-600 font-semibold' : 'text-amber-600'
+                                  }
+                                >
+                                  • 2h Assign: {timers.coordinator2h.isOverdue ? `-${timers.coordinator2h.formattedOverdue}` : timers.coordinator2h.formattedRemaining}
+                                </span>
+                              ) : timers.designer8h ? (
+                                <span
+                                  className={
+                                    timers.designer8h.isOverdue
+                                      ? 'text-red-600 font-semibold'
+                                      : timers.designer8h.status === 'MET'
+                                      ? 'text-emerald-600'
+                                      : 'text-muted'
+                                  }
+                                >
+                                  • 8h Reply: {timers.designer8h.isOverdue ? `-${timers.designer8h.formattedOverdue}` : timers.designer8h.formattedRemaining}
+                                </span>
+                              ) : null}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <select

@@ -166,3 +166,65 @@ export function calculateQuoteExpiration(quoteExpiresAt?: string | null): {
 
   return { isExpired: false, formattedTime: formatDuration(diffMinutes) };
 }
+
+function calcWindow(startMs: number, hours: number, isMet: boolean): SlaCalculation {
+  if (isMet) {
+    return {
+      status: 'MET',
+      remainingMinutes: 0,
+      formattedRemaining: 'Met',
+      overdueMinutes: 0,
+      formattedOverdue: '',
+      isOverdue: false,
+      isNearOverdue: false,
+    };
+  }
+  const deadline = startMs + hours * 60 * 60 * 1000;
+  const diffMinutes = Math.round((deadline - Date.now()) / (60 * 1000));
+  if (diffMinutes <= 0) {
+    const overdue = Math.abs(diffMinutes);
+    return {
+      status: 'OVERDUE',
+      remainingMinutes: 0,
+      formattedRemaining: '0m',
+      overdueMinutes: overdue,
+      formattedOverdue: formatDuration(overdue),
+      isOverdue: true,
+      isNearOverdue: false,
+    };
+  }
+  const isNear = diffMinutes <= 60;
+  return {
+    status: isNear ? 'NEAR_OVERDUE' : 'ON_TRACK',
+    remainingMinutes: diffMinutes,
+    formattedRemaining: formatDuration(diffMinutes),
+    overdueMinutes: 0,
+    formattedOverdue: '',
+    isOverdue: false,
+    isNearOverdue: isNear,
+  };
+}
+
+/**
+ * Dual-Layer Inquiry SLA Timers:
+ * - master24h: Consistent 24h clock from customer submission (shown to Coordinator & Designer)
+ * - coordinator2h: Internal 2h clock for Coordinator to assign a designer
+ * - designer8h: Internal 8h clock from assignment for Designer's first reply
+ */
+export function calculateInquiryTimers(params: {
+  createdAt?: string | null;
+  assignedAt?: string | null;
+  firstResponseAt?: string | null;
+  isAssigned?: boolean;
+}) {
+  const createdMs = params.createdAt ? new Date(params.createdAt).getTime() : Date.now();
+  const hasReplied = Boolean(params.firstResponseAt);
+  const assignedFlag = Boolean(params.assignedAt || params.isAssigned);
+  const assignedMs = params.assignedAt ? new Date(params.assignedAt).getTime() : createdMs;
+
+  return {
+    master24h: calcWindow(createdMs, 24, hasReplied),
+    coordinator2h: calcWindow(createdMs, 2, assignedFlag),
+    designer8h: assignedFlag ? calcWindow(assignedMs, 8, hasReplied) : null,
+  };
+}

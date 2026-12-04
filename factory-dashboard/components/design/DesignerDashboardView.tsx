@@ -14,6 +14,7 @@ import {
   Shirt,
 } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
+import { calculateInquiryTimers } from '@/lib/sla-engine';
 
 interface DesignerInquiryRow {
   id: string;
@@ -22,6 +23,8 @@ interface DesignerInquiryRow {
   quantity?: number;
   status?: string;
   assigned_designer_id?: string | null;
+  assigned_at?: string | null;
+  first_response_at?: string | null;
   client_approval_unlocked?: boolean;
   created_at?: string;
   user?: {
@@ -293,16 +296,47 @@ export function DesignerDashboardView() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {visibleInquiries.map((inq) => (
+              {visibleInquiries.map((inq) => {
+                const timers = calculateInquiryTimers({
+                  createdAt: inq.created_at,
+                  assignedAt: inq.assigned_at,
+                  firstResponseAt: inq.first_response_at,
+                  isAssigned: Boolean(inq.assigned_designer_id),
+                });
+                return (
                 <div key={inq.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-semibold text-sm text-ink">
                         #{inq.reference_id || inq.id.slice(0, 8)}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded border border-border bg-white dark:bg-slate-900 text-ink">
                         {(inq.status || 'pending').replace(/_/g, ' ')}
                       </span>
+                      <span
+                        className={`text-[11px] font-mono ${
+                          timers.master24h.isOverdue
+                            ? 'text-red-600 font-semibold'
+                            : timers.master24h.status === 'MET'
+                            ? 'text-emerald-600'
+                            : 'text-muted'
+                        }`}
+                      >
+                        24h Window: {timers.master24h.isOverdue ? `-${timers.master24h.formattedOverdue}` : timers.master24h.formattedRemaining}
+                      </span>
+                      {timers.designer8h && (
+                        <span
+                          className={`text-[11px] font-mono ${
+                            timers.designer8h.isOverdue
+                              ? 'text-red-600 font-semibold'
+                              : timers.designer8h.status === 'MET'
+                              ? 'text-emerald-600'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          • 8h Reply: {timers.designer8h.isOverdue ? `-${timers.designer8h.formattedOverdue}` : timers.designer8h.formattedRemaining}
+                        </span>
+                      )}
                       {inq.client_approval_unlocked && (
                         <span className="text-xs text-emerald-600 font-medium">
                           Approval Unlocked
@@ -337,7 +371,8 @@ export function DesignerDashboardView() {
                     </Link>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -67,6 +67,14 @@ export async function POST(
 
         if (error) throw error;
 
+        if (senderType === 'staff') {
+          await sb
+            .from('inquiries')
+            .update({ first_response_at: new Date().toISOString() })
+            .eq('id', inq.id)
+            .is('first_response_at', null);
+        }
+
         // Trigger customer email notification via Mailcow SMTP (supports both registered and guest inquiries)
         const meta = (inq.inquiry_metadata as any) || {};
         const customerEmail = (inq.user as any)?.email || inq.contact_email;
@@ -125,6 +133,7 @@ export async function PATCH(
         if (assignedDesignerId) {
           updateData.assigned_designer_id = assignedDesignerId;
           if (assignedDesignerId !== inq.assigned_designer_id) {
+            updateData.assigned_at = new Date().toISOString();
             sb.from('notifications').insert({
               target_role: 'usman',
               target_user_id: assignedDesignerId,
