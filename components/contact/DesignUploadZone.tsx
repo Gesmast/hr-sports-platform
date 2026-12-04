@@ -269,6 +269,13 @@ export const DesignUploadZone: React.FC<DesignUploadZoneProps> = ({
           </div>
         </div>
       )}
+
+      <div className="p-3.5 rounded-base bg-[#F5F5F7] border border-[#E5E7EB] text-xs text-[#6E6E73] leading-relaxed">
+        <div className="font-semibold text-[#1D1D1F] underline mb-1">
+          Artwork &amp; Upload Policy
+        </div>
+        You confirm you own or have the legal right to use any artwork, logo, or text you upload. HR Sports is not responsible for copyright or intellectual property claims arising from content you submit — any such costs or legal expenses are your responsibility. Uploaded content must not be offensive, discriminatory, or defamatory. We reserve the right to decline any order on these grounds.
+      </div>
     </div>
   );
 };

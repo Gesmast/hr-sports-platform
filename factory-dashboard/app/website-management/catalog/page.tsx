@@ -25,6 +25,7 @@ import type {
   FabricOption,
   TextColorOption,
 } from '@/lib/catalog-types';
+import { OPEN_SOURCE_GOOGLE_FONTS, buildGoogleFontsHref } from '@/lib/catalog-fonts';
 
 const CATEGORY_OPTIONS = [
   { value: 'custom-sportswear', label: 'Custom Sportswear' },
@@ -58,21 +59,14 @@ const COLLAR_PRESETS = [
   'Henley',
 ];
 
-const FONT_PRESETS = [
-  'Athletic Block',
-  'Slam Dunk',
-  'Varsity',
-  'Classic Serif',
-  'Modern Sans',
-  'Bold Condensed',
-];
+const FONT_PRESETS = OPEN_SOURCE_GOOGLE_FONTS.map((f) => f.name);
 
 const DEFAULT_CUSTOMIZATION_SCHEMA: CustomizationSchema = {
   logoSlots: ['Club / Company Logo', 'Sponsor Logo', 'Right Sleeve', 'Left Sleeve'],
   enableNameStyle: true,
   enableNumberStyle: true,
   enableTeamName: true,
-  allowedFonts: ['Athletic Block', 'Slam Dunk', 'Varsity', 'Modern Sans'],
+  allowedFonts: ['Bebas Neue', 'Graduate', 'Anton', 'Oswald', 'Montserrat'],
   allowedTextColors: [
     { name: 'White', hex: '#FFFFFF' },
     { name: 'Black', hex: '#111827' },
@@ -165,6 +159,7 @@ export default function CatalogManagerPage() {
   // Customization schema
   const [customSchema, setCustomSchema] = useState<CustomizationSchema>(DEFAULT_CUSTOMIZATION_SCHEMA);
   const [newLogoSlot, setNewLogoSlot] = useState('');
+  const [newFontName, setNewFontName] = useState('');
   const [newTextColorName, setNewTextColorName] = useState('');
   const [newTextColorHex, setNewTextColorHex] = useState('#1E40AF');
 
@@ -1587,9 +1582,16 @@ export default function CatalogManagerPage() {
                 {(customSchema.enableNameStyle || customSchema.enableNumberStyle || customSchema.enableTeamName) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/40 p-3 rounded-lg">
                     <div className="space-y-2">
-                      <div className="text-xs font-medium text-slate-700 dark:text-slate-300">Allowed Fonts</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {FONT_PRESETS.map((font) => {
+                      <div className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Allowed Fonts (Open-Source Google Fonts — Live Preview)
+                      </div>
+                      {(() => {
+                        const allFonts = Array.from(new Set([...FONT_PRESETS, ...customSchema.allowedFonts]));
+                        const href = buildGoogleFontsHref(allFonts);
+                        return href ? <link rel="stylesheet" href={href} /> : null;
+                      })()}
+                      <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+                        {Array.from(new Set([...FONT_PRESETS, ...customSchema.allowedFonts])).map((font) => {
                           const active = customSchema.allowedFonts.includes(font);
                           return (
                             <button
@@ -1603,16 +1605,47 @@ export default function CatalogManagerPage() {
                                     : [...prev.allowedFonts, font],
                                 }))
                               }
-                              className={`px-2 py-1 rounded text-xs border ${
+                              className={`px-2.5 py-1.5 rounded-lg text-xs border text-left cursor-pointer ${
                                 active
                                   ? 'bg-slate-900 text-white border-slate-900'
-                                  : 'bg-white text-slate-600 border-slate-200'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-900'
                               }`}
                             >
-                              {font}
+                              <div
+                                className="text-sm leading-tight"
+                                style={{ fontFamily: `'${font}', sans-serif` }}
+                              >
+                                PLAYER
+                              </div>
+                              <div className="text-[10px] opacity-75">{font}</div>
                             </button>
                           );
                         })}
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <input
+                          value={newFontName}
+                          onChange={(e) => setNewFontName(e.target.value)}
+                          placeholder="Add any Google Font (e.g. Kanit, Orbitron)"
+                          className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-200 bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const f = newFontName.trim();
+                            if (!f) return;
+                            setCustomSchema((prev) => ({
+                              ...prev,
+                              allowedFonts: prev.allowedFonts.includes(f)
+                                ? prev.allowedFonts
+                                : [...prev.allowedFonts, f],
+                            }));
+                            setNewFontName('');
+                          }}
+                          className="px-2.5 py-1 rounded border border-slate-200 bg-white text-xs font-medium cursor-pointer"
+                        >
+                          Add Font
+                        </button>
                       </div>
                     </div>
 

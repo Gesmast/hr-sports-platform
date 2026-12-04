@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SizeChartModal } from '@/components/contact/SizeChartModal';
+import { buildGoogleFontsHref } from '@/lib/catalog-fonts';
 import type {
   CatalogDesign,
   CustomizationSchema,
@@ -40,7 +41,7 @@ const DEFAULT_SCHEMA: CustomizationSchema = {
   enableNameStyle: true,
   enableNumberStyle: true,
   enableTeamName: true,
-  allowedFonts: ['Athletic Block', 'Slam Dunk', 'Varsity', 'Modern Sans'],
+  allowedFonts: ['Bebas Neue', 'Graduate', 'Anton', 'Oswald', 'Montserrat'],
   allowedTextColors: [
     { name: 'White', hex: '#FFFFFF' },
     { name: 'Black', hex: '#111827' },
@@ -117,7 +118,10 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   }, [showLogosTab, showPersonalizeTab]);
 
   const [activeTab, setActiveTab] = useState<StepKey>('style');
+  const [openStyleSection, setOpenStyleSection] = useState<'colorway' | 'collar' | 'fabric' | 'pricing' | null>('colorway');
+  const [openLogoSlot, setOpenLogoSlot] = useState<string | null>(schema.logoSlots[0] || null);
   const [openAccordion, setOpenAccordion] = useState<'name' | 'number' | 'team' | null>('name');
+  const [openOrderSection, setOpenOrderSection] = useState<'sizes' | 'shipping' | null>('sizes');
 
   // Gallery slider state
   const galleryImages = useMemo(() => {
@@ -151,7 +155,8 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
 
   // Name / Number / Team Name personalization
-  const defaultFont = schema.allowedFonts[0] || 'Athletic Block';
+  const defaultFont = schema.allowedFonts[0] || 'Bebas Neue';
+  const fontsHref = useMemo(() => buildGoogleFontsHref(schema.allowedFonts), [schema.allowedFonts]);
   const defaultTextColor = schema.allowedTextColors[0]?.name || 'White';
   const [nameStyle, setNameStyle] = useState({
     style: 'Straight',
@@ -675,6 +680,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 bg-white">
+      {fontsHref && <link rel="stylesheet" href={fontsHref} />}
       {/* Top Draft & Metadata Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-[#E5E7EB]">
         <div className="text-xs text-[#6E6E73]">
@@ -780,22 +786,24 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
             )}
           </div>
 
-          {/* Step Tabs */}
+          {/* Step Tabs - Flush Horizontal Bar */}
           <div
-            className="grid gap-1.5 p-1 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB]"
+            className="grid border border-[#E5E7EB] rounded-xl overflow-hidden bg-[#F5F5F7]"
             style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
           >
-            {tabs.map((tab) => {
+            {tabs.map((tab, idx) => {
               const isActive = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`py-2.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  className={`py-3 px-2 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    idx > 0 ? 'border-l border-[#E5E7EB]' : ''
+                  } ${
                     isActive
-                      ? 'bg-[#1D1D1F] text-white shadow-xs'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-[#1D1D1F] text-white'
+                      : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
                   }`}
                 >
                   {tab.icon}
@@ -806,209 +814,318 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
           </div>
 
           {/* Tab Panel Content */}
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-6">
-            {/* TAB 1: STYLE, COLLAR, FABRIC & CLICKABLE TIERS */}
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 space-y-3 lg:max-h-[500px] lg:overflow-y-auto">
+            {/* TAB 1: STYLE, COLLAR, FABRIC & PRICING ACCORDIONS */}
             {activeTab === 'style' && (
-              <>
+              <div className="space-y-2.5">
                 {design.colorways && design.colorways.length > 0 && (
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
-                      Colorway:{' '}
-                      <span className="text-[#1D1D1F]">
-                        {design.colorways.find((c) => c.id === selectedColorwayId)?.name}
+                  <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenStyleSection(openStyleSection === 'colorway' ? null : 'colorway')
+                      }
+                      className={`w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer transition ${
+                        openStyleSection === 'colorway'
+                          ? 'bg-[#1D1D1F] text-white'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
+                      }`}
+                    >
+                      <span className="text-sm font-medium">
+                        Colorway{' '}
+                        <span className="opacity-75 text-xs ml-1.5">
+                          ({design.colorways.find((c) => c.id === selectedColorwayId)?.name})
+                        </span>
                       </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {design.colorways.map((cw) => {
-                        const selected = cw.id === selectedColorwayId;
-                        return (
-                          <button
-                            key={cw.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedColorwayId(cw.id);
-                              setOverridePreviewUrl(cw.preview_image_url || null);
-                            }}
-                            className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
-                              selected
-                                ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F]'
-                                : 'border-[#E5E7EB] bg-white text-[#6E6E73] hover:border-[#1D1D1F]'
-                            }`}
-                          >
-                            <span
-                              className="w-4 h-4 rounded-full border border-[#E5E7EB]"
-                              style={{ backgroundColor: cw.hex_primary }}
-                            />
-                            <span>{cw.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                      <ChevronDown
+                        className={`w-4 h-4 transition ${
+                          openStyleSection === 'colorway' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {openStyleSection === 'colorway' && (
+                      <div className="p-4 bg-white flex flex-wrap gap-2">
+                        {design.colorways.map((cw) => {
+                          const selected = cw.id === selectedColorwayId;
+                          return (
+                            <button
+                              key={cw.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedColorwayId(cw.id);
+                                setOverridePreviewUrl(cw.preview_image_url || null);
+                              }}
+                              className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+                                selected
+                                  ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F] ring-1 ring-[#1D1D1F]'
+                                  : 'border-[#E5E7EB] bg-white text-[#6E6E73] hover:border-[#1D1D1F]'
+                              }`}
+                            >
+                              <span
+                                className="w-4 h-4 rounded-full border border-[#E5E7EB]"
+                                style={{ backgroundColor: cw.hex_primary }}
+                              />
+                              <span>{cw.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {collarOptions.length > 0 && (
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
-                      Collar Type
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {collarOptions.map((c) => {
-                        const selected = c.name === selectedCollarName;
-                        return (
-                          <button
-                            key={c.name}
-                            type="button"
-                            onClick={() => setSelectedCollarName(c.name)}
-                            className={`px-3.5 py-2 rounded-lg border text-xs font-medium transition cursor-pointer ${
-                              selected
-                                ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
-                                : 'border-[#E5E7EB] bg-white text-[#1D1D1F] hover:border-[#1D1D1F]'
-                            }`}
-                          >
-                            {c.name}
-                            {Number(c.price_delta) > 0 ? ` (+$${Number(c.price_delta).toFixed(2)})` : ''}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenStyleSection(openStyleSection === 'collar' ? null : 'collar')
+                      }
+                      className={`w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer transition ${
+                        openStyleSection === 'collar'
+                          ? 'bg-[#1D1D1F] text-white'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
+                      }`}
+                    >
+                      <span className="text-sm font-medium">
+                        Collar Type{' '}
+                        <span className="opacity-75 text-xs ml-1.5">({selectedCollarName})</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition ${
+                          openStyleSection === 'collar' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {openStyleSection === 'collar' && (
+                      <div className="p-4 bg-white flex flex-wrap gap-2">
+                        {collarOptions.map((c) => {
+                          const selected = c.name === selectedCollarName;
+                          return (
+                            <button
+                              key={c.name}
+                              type="button"
+                              onClick={() => setSelectedCollarName(c.name)}
+                              className={`px-3.5 py-2 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                                selected
+                                  ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
+                                  : 'border-[#E5E7EB] bg-white text-[#1D1D1F] hover:border-[#1D1D1F]'
+                              }`}
+                            >
+                              {c.name}
+                              {Number(c.price_delta) > 0
+                                ? ` (+$${Number(c.price_delta).toFixed(2)})`
+                                : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {design.fabrics && design.fabrics.length > 0 && (
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
-                      Fabric Selection
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {design.fabrics.map((link) => {
-                        const selected = link.fabric_id === selectedFabricId;
-                        return (
-                          <button
-                            key={link.fabric_id}
-                            type="button"
-                            onClick={() => setSelectedFabricId(link.fabric_id)}
-                            className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2 ${
-                              selected
-                                ? 'border-[#1D1D1F] bg-[#F5F5F7] ring-1 ring-[#1D1D1F]'
-                                : 'border-[#E5E7EB] bg-white hover:border-[#1D1D1F]'
-                            }`}
-                          >
-                            <div>
-                              <div className="text-sm font-medium text-[#1D1D1F]">
-                                {link.fabric?.name}
+                  <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenStyleSection(openStyleSection === 'fabric' ? null : 'fabric')
+                      }
+                      className={`w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer transition ${
+                        openStyleSection === 'fabric'
+                          ? 'bg-[#1D1D1F] text-white'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
+                      }`}
+                    >
+                      <span className="text-sm font-medium">
+                        Fabric{' '}
+                        <span className="opacity-75 text-xs ml-1.5">
+                          ({activeFabricLink?.fabric?.name || 'Select'})
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition ${
+                          openStyleSection === 'fabric' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {openStyleSection === 'fabric' && (
+                      <div className="p-4 bg-white grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {design.fabrics.map((link) => {
+                          const selected = link.fabric_id === selectedFabricId;
+                          return (
+                            <button
+                              key={link.fabric_id}
+                              type="button"
+                              onClick={() => setSelectedFabricId(link.fabric_id)}
+                              className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2 ${
+                                selected
+                                  ? 'border-[#1D1D1F] bg-[#F5F5F7] ring-1 ring-[#1D1D1F]'
+                                  : 'border-[#E5E7EB] bg-white hover:border-[#1D1D1F]'
+                              }`}
+                            >
+                              <div>
+                                <div className="text-sm font-medium text-[#1D1D1F]">
+                                  {link.fabric?.name}
+                                </div>
+                                <div className="text-xs text-[#6E6E73] mt-0.5">
+                                  {link.fabric?.gsm ? `${link.fabric.gsm} GSM` : 'Standard weight'}
+                                  {Number(link.price_delta) !== 0 &&
+                                    ` • ${Number(link.price_delta) > 0 ? '+' : ''}$${Number(
+                                      link.price_delta
+                                    ).toFixed(2)}/pc`}
+                                </div>
                               </div>
-                              <div className="text-xs text-[#6E6E73] mt-0.5">
-                                {link.fabric?.gsm ? `${link.fabric.gsm} GSM` : 'Standard weight'}
-                                {Number(link.price_delta) !== 0 &&
-                                  ` • ${Number(link.price_delta) > 0 ? '+' : ''}$${Number(
-                                    link.price_delta
-                                  ).toFixed(2)}/pc`}
-                              </div>
-                            </div>
-                            {selected && <Check className="w-4 h-4 text-[#1D1D1F] shrink-0 mt-0.5" />}
-                          </button>
-                        );
-                      })}
-                    </div>
+                              {selected && <Check className="w-4 h-4 text-[#1D1D1F] shrink-0 mt-0.5" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {sortedTiers.length > 0 && (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium uppercase tracking-wider text-[#6E6E73]">
-                        Volume Pricing (Click a tier to apply quantity)
+                  <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenStyleSection(openStyleSection === 'pricing' ? null : 'pricing')
+                      }
+                      className={`w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer transition ${
+                        openStyleSection === 'pricing'
+                          ? 'bg-[#1D1D1F] text-white'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
+                      }`}
+                    >
+                      <span className="text-sm font-medium">
+                        Volume Pricing{' '}
+                        <span className="opacity-75 text-xs ml-1.5">
+                          ({totalQty} pcs • ${unitPrice.toFixed(2)}/pc)
+                        </span>
                       </span>
-                      <span className="text-[#6E6E73]">Current: {totalQty} pcs</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {sortedTiers.map((tier) => {
-                        const isCurrent = activeTier?.id === tier.id && !isSampleOrder;
-                        const label = tier.max_qty
-                          ? `${tier.min_qty}–${tier.max_qty}`
-                          : `${tier.min_qty}+`;
-                        return (
-                          <button
-                            key={tier.id}
-                            type="button"
-                            onClick={() => handleSelectTier(tier.min_qty)}
-                            className={`p-3 rounded-xl border text-center transition cursor-pointer ${
-                              isCurrent
-                                ? 'border-[#1D1D1F] bg-[#F5F5F7] ring-1 ring-[#1D1D1F]'
-                                : 'border-[#E5E7EB] bg-white hover:border-[#1D1D1F]'
-                            }`}
-                          >
-                            <div className="text-xs text-[#6E6E73]">{label} pcs</div>
-                            <div className="text-sm font-semibold text-[#1D1D1F] mt-0.5">
-                              ${Number(tier.unit_price).toFixed(2)}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* TAB 2: LOGOS */}
-            {activeTab === 'logos' && showLogosTab && (
-              <div className="space-y-3">
-                <p className="text-xs text-[#6E6E73]">
-                  Upload your club, sponsor, or sleeve artwork (PNG, JPG, SVG, PDF up to 5 MB).
-                </p>
-                <div className="space-y-2.5">
-                  {schema.logoSlots.map((slot) => {
-                    const uploaded = slotLogos[slot];
-                    const isUp = uploadingSlot === slot;
-                    return (
-                      <div
-                        key={slot}
-                        className="p-3.5 rounded-xl border border-[#E5E7EB] bg-[#F5F5F7]/60 flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium text-[#1D1D1F] truncate">{slot}</div>
-                          <div className="text-xs text-[#6E6E73] truncate">
-                            {uploaded ? uploaded.name : 'Optional — no file selected'}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <label className="px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#1D1D1F] cursor-pointer hover:border-[#1D1D1F] inline-flex items-center gap-1.5">
-                            {isUp ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Upload className="w-3.5 h-3.5" />
-                            )}
-                            {uploaded ? 'Replace' : 'Upload'}
-                            <input
-                              type="file"
-                              accept="image/*,.pdf"
-                              className="hidden"
-                              onChange={(e) =>
-                                e.target.files?.[0] && handleSlotLogoUpload(slot, e.target.files[0])
-                              }
-                            />
-                          </label>
-                          {uploaded && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSlotLogos((prev) => {
-                                  const next = { ...prev };
-                                  delete next[slot];
-                                  return next;
-                                })
-                              }
-                              className="p-1.5 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          )}
+                      <ChevronDown
+                        className={`w-4 h-4 transition ${
+                          openStyleSection === 'pricing' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {openStyleSection === 'pricing' && (
+                      <div className="p-4 bg-white space-y-2">
+                        <p className="text-xs text-[#6E6E73]">
+                          Click any tier below to apply its minimum quantity:
+                        </p>
+                        <div className="grid grid-cols-3 gap-2.5">
+                          {sortedTiers.map((tier) => {
+                            const isCurrent = activeTier?.id === tier.id && !isSampleOrder;
+                            const label = tier.max_qty
+                              ? `${tier.min_qty}–${tier.max_qty}`
+                              : `${tier.min_qty}+`;
+                            return (
+                              <button
+                                key={tier.id}
+                                type="button"
+                                onClick={() => handleSelectTier(tier.min_qty)}
+                                className={`p-3 rounded-xl border text-center transition cursor-pointer ${
+                                  isCurrent
+                                    ? 'border-[#1D1D1F] bg-[#F5F5F7] ring-1 ring-[#1D1D1F]'
+                                    : 'border-[#E5E7EB] bg-white hover:border-[#1D1D1F]'
+                                }`}
+                              >
+                                <div className="text-xs text-[#6E6E73]">{label} pcs</div>
+                                <div className="text-sm font-semibold text-[#1D1D1F] mt-0.5">
+                                  ${Number(tier.unit_price).toFixed(2)}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                    );
-                  })}
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: LOGOS ACCORDIONS */}
+            {activeTab === 'logos' && showLogosTab && (
+              <div className="space-y-2.5">
+                <p className="text-xs text-[#6E6E73] pb-1">
+                  Select a placement below to upload your artwork (PNG, JPG, SVG, PDF up to 5 MB).
+                </p>
+                {schema.logoSlots.map((slot) => {
+                  const uploaded = slotLogos[slot];
+                  const isUp = uploadingSlot === slot;
+                  const isOpen = openLogoSlot === slot;
+                  return (
+                    <div key={slot} className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setOpenLogoSlot(isOpen ? null : slot)}
+                        className={`w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer transition ${
+                          isOpen
+                            ? 'bg-[#1D1D1F] text-white'
+                            : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]'
+                        }`}
+                      >
+                        <span className="text-sm font-medium truncate">
+                          {slot}
+                          {uploaded ? ` — ${uploaded.name}` : ''}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 shrink-0 transition ${isOpen ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="p-4 bg-white flex items-center justify-between gap-3">
+                          <div className="text-xs text-[#6E6E73] truncate">
+                            {uploaded ? `Uploaded: ${uploaded.name}` : 'No artwork uploaded yet'}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <label className="px-3.5 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#1D1D1F] cursor-pointer hover:border-[#1D1D1F] inline-flex items-center gap-1.5">
+                              {isUp ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Upload className="w-3.5 h-3.5" />
+                              )}
+                              {uploaded ? 'Replace File' : 'Choose File'}
+                              <input
+                                type="file"
+                                accept="image/*,.pdf"
+                                className="hidden"
+                                onChange={(e) =>
+                                  e.target.files?.[0] &&
+                                  handleSlotLogoUpload(slot, e.target.files[0])
+                                }
+                              />
+                            </label>
+                            {uploaded && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSlotLogos((prev) => {
+                                    const next = { ...prev };
+                                    delete next[slot];
+                                    return next;
+                                  })
+                                }
+                                className="p-1.5 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="mt-3 p-3.5 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] text-xs text-[#6E6E73] leading-relaxed">
+                  <div className="font-semibold text-[#1D1D1F] underline mb-1">
+                    Artwork &amp; Upload Policy
+                  </div>
+                  You confirm you own or have the legal right to use any artwork, logo, or text you upload. HR Sports is not responsible for copyright or intellectual property claims arising from content you submit — any such costs or legal expenses are your responsibility. Uploaded content must not be offensive, discriminatory, or defamatory. We reserve the right to decline any order on these grounds.
                 </div>
               </div>
             )}
@@ -1058,19 +1175,25 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
 
                         <div>
                           <div className="text-xs font-medium text-[#6E6E73] mb-2">Font Style</div>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                             {schema.allowedFonts.map((f) => (
                               <button
                                 key={f}
                                 type="button"
                                 onClick={() => setNameStyle({ ...nameStyle, font: f })}
-                                className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                                className={`px-2.5 py-2 rounded-lg border text-center cursor-pointer transition ${
                                   nameStyle.font === f
                                     ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F] ring-1 ring-[#1D1D1F]'
-                                    : 'border-[#E5E7EB] text-[#6E6E73]'
+                                    : 'border-[#E5E7EB] text-[#6E6E73] hover:border-[#1D1D1F]'
                                 }`}
                               >
-                                {f}
+                                <div
+                                  className="text-base leading-tight text-[#1D1D1F]"
+                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                >
+                                  PLAYER
+                                </div>
+                                <div className="text-[10px] mt-0.5 truncate">{f}</div>
                               </button>
                             ))}
                           </div>
@@ -1156,19 +1279,25 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
 
                         <div>
                           <div className="text-xs font-medium text-[#6E6E73] mb-2">Font Style</div>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                             {schema.allowedFonts.map((f) => (
                               <button
                                 key={f}
                                 type="button"
                                 onClick={() => setNumberStyle({ ...numberStyle, font: f })}
-                                className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                                className={`px-2.5 py-2 rounded-lg border text-center cursor-pointer transition ${
                                   numberStyle.font === f
                                     ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F] ring-1 ring-[#1D1D1F]'
-                                    : 'border-[#E5E7EB] text-[#6E6E73]'
+                                    : 'border-[#E5E7EB] text-[#6E6E73] hover:border-[#1D1D1F]'
                                 }`}
                               >
-                                {f}
+                                <div
+                                  className="text-base leading-tight text-[#1D1D1F]"
+                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                >
+                                  10
+                                </div>
+                                <div className="text-[10px] mt-0.5 truncate">{f}</div>
                               </button>
                             ))}
                           </div>
@@ -1244,19 +1373,25 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
 
                         <div>
                           <div className="text-xs font-medium text-[#6E6E73] mb-2">Font Style</div>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                             {schema.allowedFonts.map((f) => (
                               <button
                                 key={f}
                                 type="button"
                                 onClick={() => setTeamName({ ...teamName, font: f })}
-                                className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                                className={`px-2.5 py-2 rounded-lg border text-center cursor-pointer transition ${
                                   teamName.font === f
                                     ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F] ring-1 ring-[#1D1D1F]'
-                                    : 'border-[#E5E7EB] text-[#6E6E73]'
+                                    : 'border-[#E5E7EB] text-[#6E6E73] hover:border-[#1D1D1F]'
                                 }`}
                               >
-                                {f}
+                                <div
+                                  className="text-base leading-tight text-[#1D1D1F]"
+                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                >
+                                  TEAM
+                                </div>
+                                <div className="text-[10px] mt-0.5 truncate">{f}</div>
                               </button>
                             ))}
                           </div>

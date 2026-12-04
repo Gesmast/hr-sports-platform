@@ -348,6 +348,15 @@ export default async function PrivacyPolicyPage() {
         </div>
         )}
 
+        <section className="mt-14 scroll-mt-32">
+          <h2 className="text-2xl font-black uppercase italic tracking-tight mb-6 text-[#1D1D1F] border-l-4 border-black pl-4">
+            Artwork &amp; Upload Policy
+          </h2>
+          <div className="bg-[#F5F5F7] p-6 sm:p-8 rounded-2xl border border-[#1D1D1F]/10 text-sm md:text-base text-[#1D1D1F]/80 leading-relaxed">
+            You confirm you own or have the legal right to use any artwork, logo, or text you upload. HR Sports is not responsible for copyright or intellectual property claims arising from content you submit — any such costs or legal expenses are your responsibility. Uploaded content must not be offensive, discriminatory, or defamatory. We reserve the right to decline any order on these grounds.
+          </div>
+        </section>
+
         <div className="mt-20 text-xs text-[#86868B] border-t border-[#1D1D1F]/10 pt-8 text-center uppercase tracking-widest font-mono">
           © {new Date().getFullYear()} {SITE_CONFIG.legalName}. All Rights Reserved.
         </div>
