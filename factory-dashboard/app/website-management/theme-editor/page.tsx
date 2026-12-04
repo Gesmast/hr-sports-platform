@@ -36,8 +36,10 @@ interface PageOption {
 }
 
 const AVAILABLE_PAGES: PageOption[] = [
-  // ── Core Storefront Dynamic Home Page ──
+  // ── Core Storefront Dynamic Pages ──
   { id: 'home', name: 'Home page', path: '/', icon: '🏠', group: 'pages', description: 'Storefront main dynamic landing page' },
+  { id: 'contact', name: 'Contact Us', path: '/contact', icon: '✉️', group: 'pages', description: 'Contact form & Lahore factory details' },
+  { id: 'quote', name: 'Request a Quote', path: '/request-a-quote', icon: '📋', group: 'pages', description: 'Custom inquiry & tech pack submission' },
 
   // ── Subcategory Pages (Direct Subcategory Catalogues) ──
   { id: 'cat-cricket', name: 'Cricket', path: '/custom-sportswear/cricket', icon: '🏏', group: 'categories', description: 'Matchday whites, T20 kits & training gear' },
@@ -131,11 +133,19 @@ function StorefrontLivePreview({ pagePath, onNavigate }: { pagePath: string; onN
     return () => window.removeEventListener('message', handleMessage);
   }, [dispatch, pushUpdateToIframe, onNavigate]);
 
+  const storefrontOrigin =
+    process.env.NEXT_PUBLIC_STOREFRONT_URL ||
+    (typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+      ? 'https://thehrsports.com'
+      : 'http://localhost:3000');
+
   return (
     <div className="w-full h-full min-h-[900px] relative bg-white">
       <iframe
         ref={iframeRef}
-        src={`http://localhost:3000${pagePath}?preview=true`}
+        src={`${storefrontOrigin}${pagePath}?preview=true`}
         className="w-full h-full min-h-[900px] border-0 select-none shadow-sm"
         title="Live Storefront Preview"
       />

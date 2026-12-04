@@ -32,8 +32,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isUnfinishedRoute = UNFINISHED_ROLE_PREFIXES.some((prefix) =>
     pathname?.startsWith(prefix)
   );
+  const isViewerOnOwnerHome = currentRole === 'viewer' && pathname === '/';
   const showUnderTheWorks =
-    lockUnfinishedOnVps && (currentRole !== 'owner' || isUnfinishedRoute);
+    isViewerOnOwnerHome ||
+    (currentRole === 'viewer' && isUnfinishedRoute) ||
+    (lockUnfinishedOnVps &&
+      ((currentRole !== 'owner' && currentRole !== 'viewer') || isUnfinishedRoute));
 
   // If not authenticated, display the Login Screen directly (SSR & Client match seamlessly)
   if (!isAuthenticated) {

@@ -65,10 +65,12 @@ export function Header({
             </div>
           </Link>
 
-          {/* Dynamic Role Switcher in Header (Desktop only - on mobile it lives in the Hamburger Drawer) */}
-          <div className="hidden md:block ml-0.5 sm:ml-2">
-            <RoleSelector />
-          </div>
+          {/* Dynamic Role Switcher in Header (Owner only) */}
+          {currentRole === 'owner' && (
+            <div className="hidden md:block ml-0.5 sm:ml-2">
+              <RoleSelector />
+            </div>
+          )}
         </div>
 
         {/* Right Navigation & Control Suite */}
