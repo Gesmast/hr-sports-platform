@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { PRESET_STAFF, useRole } from '@/lib/auth/role-context';
+import { useRole } from '@/lib/auth/role-context';
 import { calculateInquiryTimers } from '@/lib/sla-engine';
 
 interface InquiryRow {
@@ -72,7 +72,7 @@ interface JobRow {
 }
 
 export function CoordinatorDashboardView() {
-  const { currentUser } = useRole();
+  const { currentUser, staffList } = useRole();
   const [activeTab, setActiveTab] = useState<'triage' | 'catalog' | 'schedule'>('triage');
   const [searchQuery, setSearchQuery] = useState('');
   const [inquiries, setInquiries] = useState<InquiryRow[]>([]);
@@ -102,7 +102,7 @@ export function CoordinatorDashboardView() {
     return () => clearInterval(interval);
   }, []);
 
-  const designers = useMemo(() => PRESET_STAFF.filter((s) => s.role === 'usman'), []);
+  const designers = useMemo(() => staffList.filter((s) => s.role === 'usman'), [staffList]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -254,16 +254,17 @@ export function CoordinatorDashboardView() {
       {/* 1. Top Greeting & Action Bar (Matching Owner Dashboard) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs">
         <div>
-          <div className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <div className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
             <span>{todayStr}</span>
             <span>•</span>
-            <span className="text-slate-700 dark:text-slate-300">{karachiTime || '...'} PKT</span>
+            <span className="text-slate-700 dark:text-slate-300">{karachiTime || '...'}</span>
+            <span className="text-emerald-600 font-semibold">• Factory Shift Active</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
-            Operations Coordinator — {currentUser.name}
+            Aslam-o-Alaikum! {currentUser.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            16h inquiry assignment window • 24h customer response SLA • Catalog material approvals
+            Operations Coordination Desk • 16h assignment SLA • 24h customer clock • Material approvals
           </p>
         </div>
 

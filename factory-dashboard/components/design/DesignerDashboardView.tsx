@@ -146,17 +146,18 @@ export function DesignerDashboardView() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono uppercase text-muted mb-1">
+          <div className="flex items-center gap-2 text-xs font-mono text-muted mb-1">
             <Palette className="w-3.5 h-3.5" />
-            <span>Design Desk • {currentUser.name} ({currentUser.email})</span>
+            <span>Design Desk • {currentUser.email}</span>
+            <span className="text-emerald-600 font-semibold">• Factory Shift Active</span>
           </div>
-          <h1 className="text-2xl font-bold text-ink tracking-tight">
-            CAD Proofs, Client Chat &amp; 2D Catalog
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+            Aslam-o-Alaikum! {currentUser.name}
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-0.5">
-            Manage your assigned custom inquiries, upload mockups, unlock client sign-offs, and publish 2D catalog designs.
+            CAD Proofs, Client Chat &amp; 8h First-Reply SLA Desk
           </p>
         </div>
 

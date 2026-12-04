@@ -158,6 +158,7 @@ interface RoleContextType {
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: React.ReactNode }) {
+  const [staffList, setStaffList] = useState<StaffProfile[]>(PRESET_STAFF);
   const [currentUser, setCurrentUser] = useState<StaffProfile>(PRESET_STAFF[0]);
   const [isOwnerSession, setIsOwnerSession] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
@@ -205,6 +206,37 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage errors
     }
   }, []);
+
+  // Sync live staff names/titles from Supabase profiles so User Management edits reflect immediately
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetch('/api/admin/users')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const users = json?.users || json;
+        if (!Array.isArray(users) || users.length === 0) return;
+        const merged = PRESET_STAFF.map((preset) => {
+          const live = users.find(
+            (u: any) => u.id === preset.id || u.email?.toLowerCase() === preset.email?.toLowerCase()
+          );
+          if (!live) return preset;
+          return {
+            ...preset,
+            name: live.full_name || preset.name,
+            title: live.title || preset.title,
+            department: live.department || preset.department,
+          };
+        });
+        setStaffList(merged);
+        setCurrentUser((prev) => {
+          const updated = merged.find(
+            (m) => m.id === prev.id || m.email?.toLowerCase() === prev.email?.toLowerCase()
+          );
+          return updated || prev;
+        });
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
 
   // Heartbeat & browser unload handler
   useEffect(() => {
@@ -333,7 +365,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     if (!isOwnerSession) {
       return;
     }
-    const found = PRESET_STAFF.find((s) => s.id === staffId);
+    const found = staffList.find((s) => s.id === staffId);
     if (found) {
       setCurrentUser(found);
       try {
@@ -362,7 +394,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       switchUser(staffId);
       return;
     }
-    const found = PRESET_STAFF.find((s) => s.role === newRole);
+    const found = staffList.find((s) => s.role === newRole);
     if (found) {
       setCurrentUser(found);
       try {
@@ -423,7 +455,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         switchUser,
         loginWithEmail,
         logout,
-        staffList: PRESET_STAFF,
+        staffList,
       }}
     >
       {children}
