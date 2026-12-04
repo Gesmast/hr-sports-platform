@@ -21,11 +21,25 @@ export const OPEN_SOURCE_GOOGLE_FONTS: CatalogFontOption[] = [
   { name: 'Playfair Display', category: 'Serif' },
 ];
 
+const LEGACY_FONT_MAP: Record<string, string> = {
+  'Athletic Block': 'Bebas Neue',
+  'Slam Dunk': 'Anton',
+  Varsity: 'Graduate',
+  'Classic Serif': 'Playfair Display',
+  'Modern Sans': 'Montserrat',
+  'Bold Condensed': 'Oswald',
+};
+
+export function resolveGoogleFontName(fontName: string): string {
+  const trimmed = fontName.trim();
+  return LEGACY_FONT_MAP[trimmed] || trimmed;
+}
+
 export function buildGoogleFontsHref(fontNames: string[]): string | null {
   const clean = Array.from(
     new Set(
       fontNames
-        .map((f) => f.trim())
+        .map((f) => resolveGoogleFontName(f))
         .filter(Boolean)
     )
   );

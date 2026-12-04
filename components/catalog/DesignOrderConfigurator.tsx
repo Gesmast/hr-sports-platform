@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   FileSpreadsheet,
   FolderOpen,
   Layers,
@@ -26,13 +27,23 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SizeChartModal } from '@/components/contact/SizeChartModal';
-import { buildGoogleFontsHref } from '@/lib/catalog-fonts';
+import { buildGoogleFontsHref, resolveGoogleFontName } from '@/lib/catalog-fonts';
 import type {
   CatalogDesign,
   CustomizationSchema,
   DesignDraft,
   OrderRosterEntry,
 } from '@/types';
+
+async function safeJson(res: Response): Promise<Record<string, any>> {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
+}
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'] as const;
 
@@ -70,6 +81,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   const router = useRouter();
   const searchParams = useSearchParams();
   const autoSubmitTriggered = useRef(false);
+  const didRestoreRef = useRef(false);
 
   const schema: CustomizationSchema = useMemo(
     () => ({
@@ -337,7 +349,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     try {
       const res = await fetch(`/api/drafts?designId=${encodeURIComponent(design.id)}`);
       if (!res.ok) return;
-      const json = await res.json();
+      const json = await safeJson(res);
       setSavedDrafts(json.drafts || []);
     } catch {
       // ignore
@@ -384,7 +396,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
           draftData: buildSnapshot(),
         }),
       });
-      const json = await res.json();
+      const json = await safeJson(res);
       if (!res.ok) throw new Error(json.error || 'Could not save draft');
       if (json.draft?.id) setActiveDraftId(json.draft.id);
       setDraftSavedNotice(true);
@@ -447,7 +459,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
             shippingAddress: snap.shipping,
           }),
         });
-        const json = await res.json();
+        const json = await safeJson(res);
         if (!res.ok) {
           throw new Error(json.error || 'Could not submit order request');
         }
@@ -475,6 +487,8 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   );
 
   useEffect(() => {
+    if (didRestoreRef.current) return;
+    didRestoreRef.current = true;
     try {
       const raw = localStorage.getItem(draftKey);
       if (!raw) return;
@@ -498,7 +512,8 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     } catch {
       // ignore
     }
-  }, [draftKey, searchParams, applySnapshot, submitOrderRequest]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
 
   const handleSlotLogoUpload = async (slotName: string, file: File) => {
     setUploadingSlot(slotName);
@@ -776,7 +791,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
         </div>
 
         {/* Right: 4-Step Tabbed Customizer (Compact, Zero-Scroll Feel) */}
-        <form onSubmit={handleFormSubmit} className="lg:col-span-7 space-y-5">
+        <form onSubmit={handleFormSubmit} className="lg:col-span-7 space-y-5 relative z-10">
           <div>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F]">
               {design.title}
@@ -1189,7 +1204,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                               >
                                 <div
                                   className="text-base leading-tight text-[#1D1D1F]"
-                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                  style={{ fontFamily: `'${resolveGoogleFontName(f)}', sans-serif` }}
                                 >
                                   PLAYER
                                 </div>
@@ -1293,7 +1308,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                               >
                                 <div
                                   className="text-base leading-tight text-[#1D1D1F]"
-                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                  style={{ fontFamily: `'${resolveGoogleFontName(f)}', sans-serif` }}
                                 >
                                   10
                                 </div>
@@ -1387,7 +1402,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                               >
                                 <div
                                   className="text-base leading-tight text-[#1D1D1F]"
-                                  style={{ fontFamily: `'${f}', sans-serif` }}
+                                  style={{ fontFamily: `'${resolveGoogleFontName(f)}', sans-serif` }}
                                 >
                                   TEAM
                                 </div>
@@ -1509,7 +1524,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -1522,19 +1537,67 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                         >
                           <Plus className="w-3.5 h-3.5" /> Add Player
                         </button>
-                        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E6E73] cursor-pointer hover:text-[#1D1D1F]">
-                          <FileSpreadsheet className="w-3.5 h-3.5" />
-                          Import Excel / CSV
-                          <input
-                            type="file"
-                            accept=".xlsx,.xls,.csv"
-                            className="hidden"
-                            onChange={(e) =>
-                              e.target.files?.[0] && handleExcelRosterImport(e.target.files[0])
-                            }
-                          />
-                        </label>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const ws = XLSX.utils.json_to_sheet([
+                                { Name: 'Ali Khan', Number: '10', Size: 'M', Notes: '' },
+                                { Name: 'Zain Ahmed', Number: '7', Size: 'L', Notes: '' },
+                              ]);
+                              const wb = XLSX.utils.book_new();
+                              XLSX.utils.book_append_sheet(wb, ws, 'Roster');
+                              XLSX.writeFile(wb, `${design.sku || 'roster'}-template.xlsx`);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#1D1D1F] hover:underline cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Download Template
+                          </button>
+                          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E6E73] cursor-pointer hover:text-[#1D1D1F]">
+                            <FileSpreadsheet className="w-3.5 h-3.5" />
+                            Upload Excel / CSV
+                            <input
+                              type="file"
+                              accept=".xlsx,.xls,.csv"
+                              className="hidden"
+                              onChange={(e) =>
+                                e.target.files?.[0] && handleExcelRosterImport(e.target.files[0])
+                              }
+                            />
+                          </label>
+                        </div>
                       </div>
+
+                      <textarea
+                        rows={2}
+                        placeholder="Or paste rows directly from Excel / Google Sheets (Name [Tab] Number [Tab] Size)..."
+                        onPaste={(e) => {
+                          const text = e.clipboardData.getData('text');
+                          if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
+                          e.preventDefault();
+                          const lines = text
+                            .split(/\r?\n/)
+                            .map((l) => l.trim())
+                            .filter(Boolean);
+                          const parsed: OrderRosterEntry[] = lines.map((line) => {
+                            const cols = line.split('\t').map((c) => c.trim());
+                            return {
+                              player_name: cols[0] || null,
+                              player_number: cols[1] || null,
+                              size: (cols[2] || 'M').toUpperCase(),
+                              notes: cols[3] || null,
+                            };
+                          });
+                          if (parsed.length > 0) {
+                            setRosterEntries((prev) =>
+                              prev.length === 1 && !prev[0].player_name && !prev[0].player_number
+                                ? parsed
+                                : [...prev, ...parsed]
+                            );
+                          }
+                        }}
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5E7EB] bg-[#F5F5F7]/60 text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
+                      />
 
                       <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
                         {rosterEntries.map((row, idx) => (
