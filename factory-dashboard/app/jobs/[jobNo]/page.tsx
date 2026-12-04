@@ -21,19 +21,26 @@ import {
   ShieldCheck,
   ChevronRight,
   Flame,
+  Target,
 } from 'lucide-react';
 
 export default function JobDetailPage({ params }: { params: Promise<{ jobNo: string }> }) {
   const { jobNo } = use(params);
   const router = useRouter();
   const { t, isUrdu, isRoman } = useI18n();
-  const { currentRole } = useRole();
+  const { currentRole, currentUser } = useRole();
   const isOwner = currentRole === 'owner';
+  const canSetTarget = currentRole === 'owner' || currentRole === 'hamza';
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [job, setJob] = useState<any>(null);
   const [revertingStage, setRevertingStage] = useState<string | null>(null);
+  const [editingTargetStage, setEditingTargetStage] = useState<string | null>(null);
+  const [targetQtyInput, setTargetQtyInput] = useState<string>('');
+  const [targetDateInput, setTargetDateInput] = useState<string>('');
+  const [targetTimingInput, setTargetTimingInput] = useState<string>('Morning (08:00-12:00)');
+  const [savingTarget, setSavingTarget] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteReason, setDeleteReason] = useState('Order cancelled by client');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -134,6 +141,38 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
       }
     } catch {
       // Ignore
+    }
+  };
+
+  // Coordinator / Owner action: Set daily stage target
+  const handleSaveStageTarget = async (stageKey: string) => {
+    try {
+      setSavingTarget(true);
+      const res = await fetch(`/api/data/jobs/${jobNo}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_stage_target',
+          stageKey,
+          targetQty: Number(targetQtyInput) || 0,
+          targetDate: targetDateInput || new Date().toISOString().slice(0, 10),
+          targetTiming: targetTimingInput,
+          assignedBy: currentUser.name,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActionNotice(`Target saved for ${stageLabels[stageKey] || stageKey}.`);
+        setTimeout(() => setActionNotice(null), 4000);
+        setEditingTargetStage(null);
+        await loadJobDetails();
+      } else {
+        alert(data.message || 'Could not save stage target.');
+      }
+    } catch (err: any) {
+      alert('Error saving target: ' + err.message);
+    } finally {
+      setSavingTarget(false);
     }
   };
 
@@ -275,13 +314,17 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
               </span>
             )}
 
-            <span className="px-2.5 py-1 rounded text-xs font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              Quotation: {job.quotation_status || 'Approved'}
-            </span>
+            {currentRole !== 'hamza' && currentRole !== 'mubasher' && currentRole !== 'usman' && (
+              <>
+                <span className="px-2.5 py-1 rounded text-xs font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  Quotation: {job.quotation_status || 'Approved'}
+                </span>
 
-            <span className="px-2.5 py-1 rounded text-xs font-mono text-muted border border-border bg-surface">
-              Billing: {job.billing_status || 'Bill Pending'}
-            </span>
+                <span className="px-2.5 py-1 rounded text-xs font-mono text-muted border border-border bg-surface">
+                  Billing: {job.billing_status || 'Bill Pending'}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -326,64 +369,159 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
               const status = stageData.status || 'Pending';
               const isComplete = status === 'Complete';
               const isInProcess = status === 'In Process';
+              const isEditingThis = editingTargetStage === key;
 
               return (
-                <div
-                  key={key}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-surface/50 transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
-                        isComplete
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
-                          : isInProcess
-                          ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/40 animate-pulse'
-                          : 'bg-surface text-muted border-border'
-                      }`}
-                    >
-                      {isComplete ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <span className="text-[10px] font-mono font-bold">{key[0].toUpperCase()}</span>
-                      )}
-                    </div>
+                <div key={key} className="p-3.5 hover:bg-surface/50 transition space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
+                          isComplete
+                            ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
+                            : isInProcess
+                            ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/40 animate-pulse'
+                            : 'bg-surface text-muted border-border'
+                        }`}
+                      >
+                        {isComplete ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <span className="text-[10px] font-mono font-bold">{key[0].toUpperCase()}</span>
+                        )}
+                      </div>
 
-                    <div>
-                      <div className="font-bold text-ink">{stageLabels[key]}</div>
-                      <div className="text-[11px] text-muted font-mono">
-                        {stageData.responsiblePerson ? `Staff: ${stageData.responsiblePerson}` : 'Unassigned'}{' '}
-                        {stageData.workCompleteAt && `• Done: ${stageData.workCompleteAt}`}
+                      <div>
+                        <div className="font-bold text-ink flex flex-wrap items-center gap-2">
+                          <span>{stageLabels[key]}</span>
+                          {stageData.targetQty ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+                              <Target className="w-3 h-3" />
+                              Target: {stageData.targetQty} pcs
+                              {stageData.targetDate ? ` • ${stageData.targetDate}` : ''}
+                              {stageData.targetTiming ? ` • ${stageData.targetTiming}` : ''}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] text-muted font-mono">
+                          {stageData.responsiblePerson ? `Staff: ${stageData.responsiblePerson}` : 'Unassigned'}{' '}
+                          {stageData.workCompleteAt && `• Done: ${stageData.workCompleteAt}`}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-3 justify-between sm:justify-end">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold border ${
-                        isComplete
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                          : isInProcess
-                          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30'
-                          : 'bg-surface text-muted border-border'
-                      }`}
-                    >
-                      {status}
-                    </span>
-
-                    {/* Owner Revert Button */}
-                    {isOwner && (
-                      <button
-                        onClick={() => handleRevertStage(primaryItem.id, key, isComplete ? 'In Process' : 'Pending')}
-                        disabled={revertingStage === key}
-                        className="px-2.5 py-1 text-[11px] rounded border border-border bg-surface hover:bg-ink hover:text-surface transition font-mono flex items-center gap-1"
-                        title="Revert stage status back"
+                    <div className="flex flex-wrap items-center gap-2.5 justify-between sm:justify-end">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold border ${
+                          isComplete
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                            : isInProcess
+                            ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30'
+                            : 'bg-surface text-muted border-border'
+                        }`}
                       >
-                        <RotateCcw className="w-3 h-3 text-muted group-hover:text-surface" />
-                        <span>{isComplete ? 'Revert to In Process' : 'Reset'}</span>
-                      </button>
-                    )}
+                        {status}
+                      </span>
+
+                      {canSetTarget && !isComplete && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingThis) {
+                              setEditingTargetStage(null);
+                            } else {
+                              setEditingTargetStage(key);
+                              setTargetQtyInput(String(stageData.targetQty || job.totalQty || primaryItem.qty || ''));
+                              setTargetDateInput(stageData.targetDate || new Date().toISOString().slice(0, 10));
+                              setTargetTimingInput(stageData.targetTiming || 'Morning (08:00-12:00)');
+                            }
+                          }}
+                          className={`px-2.5 py-1 text-[11px] rounded border font-mono font-bold flex items-center gap-1 transition cursor-pointer ${
+                            isEditingThis
+                              ? 'bg-teal-600 text-white border-teal-600'
+                              : 'border-teal-500/40 bg-teal-500/10 text-teal-700 dark:text-teal-300 hover:bg-teal-600 hover:text-white'
+                          }`}
+                        >
+                          <Target className="w-3 h-3" />
+                          <span>{stageData.targetQty ? 'Edit Target' : 'Set Target'}</span>
+                        </button>
+                      )}
+
+                      {/* Owner Revert Button */}
+                      {isOwner && (
+                        <button
+                          onClick={() => handleRevertStage(primaryItem.id, key, isComplete ? 'In Process' : 'Pending')}
+                          disabled={revertingStage === key}
+                          className="px-2.5 py-1 text-[11px] rounded border border-border bg-surface hover:bg-ink hover:text-surface transition font-mono flex items-center gap-1 cursor-pointer"
+                          title="Revert stage status back"
+                        >
+                          <RotateCcw className="w-3 h-3 text-muted group-hover:text-surface" />
+                          <span>{isComplete ? 'Revert to In Process' : 'Reset'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Inline Target Setting Drawer */}
+                  {isEditingThis && canSetTarget && (
+                    <div className="ml-9 p-3 rounded-xl border border-teal-500/30 bg-surface flex flex-wrap items-end gap-3 text-xs">
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                          Target Qty (pcs)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={targetQtyInput}
+                          onChange={(e) => setTargetQtyInput(e.target.value)}
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-border bg-surface-elevated text-ink font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                          Target Date
+                        </label>
+                        <input
+                          type="date"
+                          value={targetDateInput}
+                          onChange={(e) => setTargetDateInput(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-elevated text-ink font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                          Shift Timing
+                        </label>
+                        <select
+                          value={targetTimingInput}
+                          onChange={(e) => setTargetTimingInput(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-elevated text-ink font-mono text-xs"
+                        >
+                          <option value="Morning (08:00-12:00)">Morning (08:00-12:00)</option>
+                          <option value="Midday (12:00-16:00)">Midday (12:00-16:00)</option>
+                          <option value="Afternoon (16:00-20:00)">Afternoon (16:00-20:00)</option>
+                          <option value="Evening / Overtime">Evening / Overtime</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={savingTarget}
+                          onClick={() => handleSaveStageTarget(key)}
+                          className="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          {savingTarget ? 'Saving...' : 'Save Target'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTargetStage(null)}
+                          className="px-3 py-1.5 rounded-lg border border-border text-muted hover:text-ink text-xs cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, use } from 'react';
+import React, { useState, useEffect, useRef, useMemo, use } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n/context';
 import { useRole } from '@/lib/auth/role-context';
@@ -192,6 +192,19 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
 
     loadRealInquiry();
   }, [id, currentRole, currentUser.id]);
+
+  const visibleMessages = useMemo(() => {
+    if (activeRole !== 'coordinator') return messages;
+    return messages.filter((m: any) => {
+      const scope = String(m.scope || m.threadScope || '').toLowerCase();
+      const senderName = String(m.senderName || '').toLowerCase();
+      const body = String(m.body || m.text || m.message || '').toLowerCase();
+      if (scope === 'accounts' || scope === 'billing' || scope === 'quotation') return false;
+      if (senderName.includes('accounts') || senderName.includes('umair')) return false;
+      if (m.type === 'quotation' || body.includes('formal 24h quotation') || body.includes('quotation issued')) return false;
+      return true;
+    });
+  }, [messages, activeRole]);
 
   useEffect(() => {
     if (!loading) {
@@ -435,7 +448,8 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
               </span>
             </div>
             <div className="text-xs text-muted font-medium mt-0.5">
-              {inquiry.garment} • <strong className="text-ink">{inquiry.qty} pcs</strong> • Target: {inquiry.targetPrice}
+              {inquiry.garment} • <strong className="text-ink">{inquiry.qty} pcs</strong>
+              {activeRole !== 'coordinator' && <> • Target: {inquiry.targetPrice}</>}
             </div>
           </div>
         </div>
@@ -684,13 +698,19 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
           </div>
 
           <div className="flex items-center gap-2 text-xs font-mono text-muted">
-            <span>{messages.length} messages</span>
+            {activeRole === 'coordinator' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                <Lock className="w-3 h-3" />
+                <span>Accounts &amp; Quotes Hidden</span>
+              </span>
+            )}
+            <span>{visibleMessages.length} messages</span>
           </div>
         </div>
 
         {/* Messages Scroll Area */}
         <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 max-h-[520px]">
-          {messages.length === 0 ? (
+          {visibleMessages.length === 0 ? (
             <div className="py-12 text-center">
               <div className="inline-block px-4 py-2 rounded-xl bg-surface/80 backdrop-blur-xs border border-border text-xs text-muted font-mono">
                 No messages yet. Send a greeting or tech-pack revision to begin communication.
@@ -699,7 +719,7 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
           ) : (
             (() => {
               let lastDateGroup = '';
-              return messages.map((m: any, idx: number) => {
+              return visibleMessages.map((m: any, idx: number) => {
                 const isClient = m.sender === 'client';
                 const dateGroup = getDateGroup(m.created_at);
                 const showDateChip = dateGroup !== lastDateGroup;
