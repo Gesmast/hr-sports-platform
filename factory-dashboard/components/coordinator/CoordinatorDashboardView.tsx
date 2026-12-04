@@ -62,13 +62,16 @@ interface PendingCatalogOrder {
 }
 
 interface JobRow {
-  jobNo: number;
+  job_no?: number;
+  jobNo?: number;
   party: string;
   client?: string;
+  delivery_date?: string;
   deliveryDate?: string;
   priority?: string;
   currentStage?: string;
   totalQty?: number;
+  isActive?: boolean;
 }
 
 export function CoordinatorDashboardView() {
@@ -82,6 +85,13 @@ export function CoordinatorDashboardView() {
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
+  const [expandedJobNo, setExpandedJobNo] = useState<number | null>(null);
+  const [targetStageKey, setTargetStageKey] = useState<string>('cutting');
+  const [targetQtyInput, setTargetQtyInput] = useState<string>('');
+  const [targetDateInput, setTargetDateInput] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [targetTimingInput, setTargetTimingInput] = useState<string>('Morning');
+  const [savingJobNo, setSavingJobNo] = useState<number | null>(null);
+  const [jobToast, setJobToast] = useState<string | null>(null);
 
   // Live Karachi Clock matching Owner Dashboard
   const [karachiTime, setKarachiTime] = useState('');
@@ -165,6 +175,24 @@ export function CoordinatorDashboardView() {
       await loadAll();
     } finally {
       setBusyOrderId(null);
+    }
+  };
+
+  const handleJobPatch = async (jobNumber: number, payload: Record<string, unknown>, successText: string) => {
+    setSavingJobNo(jobNumber);
+    try {
+      const res = await fetch(`/api/data/jobs/${jobNumber}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        setJobToast(successText);
+        setTimeout(() => setJobToast(null), 3000);
+        await loadAll();
+      }
+    } finally {
+      setSavingJobNo(null);
     }
   };
 
@@ -638,54 +666,217 @@ export function CoordinatorDashboardView() {
         </div>
       ) : (
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Active Production Floor Jobs
-            </h2>
-            <Link href="/jobs" className="text-xs font-medium text-slate-500 hover:text-slate-900 inline-flex items-center gap-1">
-              All Jobs <ExternalLink className="w-3 h-3" />
-            </Link>
+          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Daily Stage Target Planning, Priority &amp; Floor Escalation
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Assign stage targets &amp; shift timings, flag urgent deliveries, or escalate bottlenecks to Mubasher (Production In-Charge).
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              {jobToast && (
+                <span className="text-xs font-medium text-emerald-600">{jobToast}</span>
+              )}
+              <Link href="/jobs" className="text-xs font-medium text-slate-500 hover:text-slate-900 inline-flex items-center gap-1">
+                All Jobs <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
           {jobs.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">No active jobs on the floor.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 uppercase border-b border-slate-200/80 dark:border-slate-800">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Job #</th>
-                    <th className="px-5 py-3 font-semibold">Party / Client</th>
-                    <th className="px-5 py-3 font-semibold">Current Stage</th>
-                    <th className="px-5 py-3 font-semibold">Delivery Date</th>
-                    <th className="px-5 py-3 font-semibold text-right">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
-                  {jobs.slice(0, 30).map((j) => (
-                    <tr key={j.jobNo} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                      <td className="px-5 py-3.5 font-mono font-bold text-slate-900 dark:text-white">
-                        #{j.jobNo}
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-900 dark:text-white">
-                        <div className="font-semibold">{j.party}</div>
-                        {j.client && <div className="text-slate-500">{j.client}</div>}
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300">
-                        {j.currentStage || 'Scheduled'}
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-500">{j.deliveryDate || '—'}</td>
-                      <td className="px-5 py-3.5 text-right">
+            <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+              {jobs.slice(0, 30).map((j) => {
+                const jobNum = j.job_no ?? j.jobNo ?? 0;
+                const delivDate = j.delivery_date ?? j.deliveryDate ?? '';
+                const isExpanded = expandedJobNo === jobNum;
+                const isSaving = savingJobNo === jobNum;
+                const isUrgent = j.priority === 'Urgent' || j.priority === 'Emergency';
+                const isOverdue = delivDate ? new Date(delivDate).getTime() < Date.now() : false;
+
+                return (
+                  <div key={jobNum} className="p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                            #{jobNum}
+                          </span>
+                          <span className="font-semibold text-sm text-slate-900 dark:text-white">
+                            {j.party}
+                          </span>
+                          <span className="text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            Stage: {j.currentStage || 'Scheduled'}
+                          </span>
+                          {j.totalQty ? (
+                            <span className="text-xs text-slate-500">{j.totalQty} pcs</span>
+                          ) : null}
+                          {isUrgent && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                              {j.priority}
+                            </span>
+                          )}
+                          {isOverdue && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-red-50 text-red-600 border border-red-200">
+                              Delivery Overdue
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {j.client ? `${j.client} • ` : ''}
+                          Delivery: {delivDate || 'Not set'}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          disabled={isSaving}
+                          value={j.priority || 'Normal'}
+                          onChange={(e) =>
+                            handleJobPatch(
+                              jobNum,
+                              { priority: e.target.value },
+                              `Job #${jobNum} priority set to ${e.target.value}`
+                            )
+                          }
+                          className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium"
+                        >
+                          <option value="Normal">Normal Priority</option>
+                          <option value="Urgent">Urgent Priority</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isExpanded) {
+                              setExpandedJobNo(null);
+                            } else {
+                              setExpandedJobNo(jobNum);
+                              setTargetQtyInput(String(j.totalQty || 50));
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer hover:bg-black"
+                        >
+                          {isExpanded ? 'Close Planner' : 'Plan Stage Targets'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() =>
+                            handleJobPatch(
+                              jobNum,
+                              {
+                                action: 'escalate_to_production',
+                                reason: `Coordinator (${currentUser.name}) escalated Job #${jobNum} (Stage: ${j.currentStage || 'Floor'}) to Mubasher for line rebalancing.`,
+                              },
+                              `Escalated Job #${jobNum} to Mubasher`
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-medium cursor-pointer hover:bg-amber-100"
+                        >
+                          Escalate to Mubasher
+                        </button>
+
                         <Link
-                          href={`/jobs/${j.jobNo}`}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-900 text-slate-700 dark:text-slate-200 font-medium"
+                          href={`/jobs/${jobNum}`}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-900 text-slate-700 dark:text-slate-200 text-xs font-medium"
                         >
                           Open
                         </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Floor Stage
+                          </label>
+                          <select
+                            value={targetStageKey}
+                            onChange={(e) => setTargetStageKey(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white dark:bg-slate-900"
+                          >
+                            <option value="cutting">Cutting</option>
+                            <option value="printing">Printing</option>
+                            <option value="heatTransfer">Heat Transfer</option>
+                            <option value="stitching">Stitching</option>
+                            <option value="quality">QC</option>
+                            <option value="packing">Packing</option>
+                            <option value="dispatch">Dispatch</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Target Qty (pcs)
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={targetQtyInput}
+                            onChange={(e) => setTargetQtyInput(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Target Date
+                          </label>
+                          <input
+                            type="date"
+                            value={targetDateInput}
+                            onChange={(e) => setTargetDateInput(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Shift Timing
+                          </label>
+                          <select
+                            value={targetTimingInput}
+                            onChange={(e) => setTargetTimingInput(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white dark:bg-slate-900"
+                          >
+                            <option value="Morning">Morning</option>
+                            <option value="Midday">Midday</option>
+                            <option value="Afternoon">Afternoon</option>
+                            <option value="Evening">Evening</option>
+                          </select>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() =>
+                            handleJobPatch(
+                              jobNum,
+                              {
+                                action: 'set_stage_target',
+                                stageKey: targetStageKey,
+                                targetQty: Number(targetQtyInput || 0),
+                                targetDate: targetDateInput,
+                                targetTiming: targetTimingInput,
+                                updatedBy: currentUser.name,
+                              },
+                              `Saved ${targetStageKey} target for Job #${jobNum}`
+                            )
+                          }
+                          className="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {isSaving ? 'Saving...' : 'Save Target'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

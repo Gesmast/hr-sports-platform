@@ -49,8 +49,77 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { priority, deliveryDate, action, stageKey, targetStatus, lineItemId, updatedBy, reason } = body;
+    const {
+      priority,
+      deliveryDate,
+      action,
+      stageKey,
+      targetStatus,
+      lineItemId,
+      updatedBy,
+      reason,
+      targetQty,
+      targetDate,
+      targetTiming,
+    } = body;
     const sb = getAdminClient();
+
+    // 0. Coordinator: Set Daily Stage Target (qty, date, timing)
+    if (action === 'set_stage_target') {
+      if (!stageKey) {
+        return NextResponse.json({ success: false, message: 'stageKey is required' }, { status: 400 });
+      }
+      const { data: jobRow } = await sb
+        .from('jobs')
+        .select('id')
+        .eq('job_no', num)
+        .single();
+      if (!jobRow) {
+        return NextResponse.json({ success: false, message: 'Job not found' }, { status: 404 });
+      }
+
+      let itemQuery = sb.from('job_line_items').select('*').eq('job_id', jobRow.id);
+      if (lineItemId) itemQuery = itemQuery.eq('id', lineItemId);
+      const { data: items } = await itemQuery;
+      if (!items || items.length === 0) {
+        return NextResponse.json({ success: false, message: 'No line items found' }, { status: 404 });
+      }
+
+      const nowIso = new Date().toISOString();
+      for (const item of items) {
+        const stages = item.stages || {};
+        const curr = stages[stageKey] || {};
+        stages[stageKey] = {
+          ...curr,
+          targetQty: targetQty !== undefined ? Number(targetQty) : curr.targetQty,
+          targetDate: targetDate || curr.targetDate,
+          targetTiming: targetTiming || curr.targetTiming,
+          targetAssignedAt: nowIso,
+          targetAssignedBy: updatedBy || 'Operations Coordinator',
+        };
+        await sb
+          .from('job_line_items')
+          .update({ stages, updated_at: nowIso })
+          .eq('id', item.id);
+      }
+
+      return NextResponse.json({ success: true });
+    }
+
+    // 0b. Coordinator: Escalate Bottleneck / Delay to Production In-Charge (Mubasher)
+    if (action === 'escalate_to_production') {
+      await sb.from('notifications').insert({
+        target_role: 'mubasher',
+        event_type: 'coordinator_escalation',
+        request_no: String(num),
+        title: `Floor Escalation: Job #${num}`,
+        message: reason || `Operations Coordinator flagged Job #${num} for priority floor attention / line rebalancing.`,
+        link: `/jobs/${num}`,
+        is_urgent: true,
+        is_read: false,
+      });
+      return NextResponse.json({ success: true });
+    }
 
     // 1. Revert or patch stage status
     if (action === 'revert_stage' || action === 'patch_stage') {

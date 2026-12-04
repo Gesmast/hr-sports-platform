@@ -191,13 +191,13 @@ export function Sidebar({
           name: t.nav.coordinator,
           href: '/coordinator',
           icon: Compass,
-          roles: ['owner', 'hamza'],
+          roles: ['owner'],
         },
         {
           name: t.nav.designDesk,
           href: '/design-desk',
           icon: Palette,
-          roles: ['owner', 'usman', 'hamza'],
+          roles: ['owner', 'usman'],
         },
         {
           name: isUrdu ? 'پینڈنگ آرڈرز' : isRoman ? 'Pending Orders' : 'Pending Approvals',
