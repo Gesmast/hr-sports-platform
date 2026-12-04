@@ -292,7 +292,7 @@ export function CoordinatorDashboardView() {
             Aslam-o-Alaikum! {currentUser.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Operations Coordination Desk • 16h assignment SLA • 24h customer clock • Material approvals
+            Operations Coordination Desk • 16h assign window • 24h response clock • Material approvals
           </p>
         </div>
 
@@ -340,7 +340,7 @@ export function CoordinatorDashboardView() {
           className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>SLA Alerts / Overdue</span>
+            <span>Overdue Alerts</span>
             <AlertTriangle className={`w-4 h-4 ${slaOverdueCount > 0 ? 'text-red-500' : 'text-slate-400'}`} />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
@@ -457,7 +457,7 @@ export function CoordinatorDashboardView() {
                     <tr>
                       <th className="px-5 py-3 font-semibold">Reference</th>
                       <th className="px-5 py-3 font-semibold">Customer &amp; Garment</th>
-                      <th className="px-5 py-3 font-semibold">SLA Timers</th>
+                      <th className="px-5 py-3 font-semibold">Response Timers</th>
                       <th className="px-5 py-3 font-semibold">Assign Designer</th>
                       <th className="px-5 py-3 font-semibold text-right">Thread</th>
                     </tr>

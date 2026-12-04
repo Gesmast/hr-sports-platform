@@ -82,7 +82,7 @@ export default function NotificationsPage() {
         return [
           { id: 'all', label: 'Executive Milestones', urduLabel: 'انتظامی سنگ میل', romanLabel: 'Executive Milestones', matches: () => true },
           { id: 'inquiries', label: 'New Inquiries', urduLabel: 'نئی انکوائریز', romanLabel: 'Nayi Inquiries', matches: (n) => n.event_type === 'new_inquiry' || n.event_type === 'contact_message' },
-          { id: 'overdue', label: '🚨 Overdue SLA Breaches', urduLabel: '🚨 زائد المیعاد ایس ایل اے', romanLabel: '🚨 Overdue SLA', matches: (n) => Boolean(n.is_urgent) || n.event_type.includes('overdue') },
+          { id: 'overdue', label: '🚨 Overdue Alerts', urduLabel: '🚨 زائد المیعاد', romanLabel: '🚨 Overdue', matches: (n) => Boolean(n.is_urgent) || n.event_type.includes('overdue') },
           { id: 'orders', label: 'Production Orders', urduLabel: 'پروڈکشن آرڈرز', romanLabel: 'Production Orders', matches: (n) => n.event_type.includes('order') || Boolean(n.job_no) },
         ];
       case 'hamza':
@@ -331,9 +331,9 @@ export default function NotificationsPage() {
           <p className="text-xs text-muted mt-1 leading-relaxed">
             {isUrdu
               ? currentRole === 'owner'
-                ? 'کاروباری سنگ میل، اہم ایس ایل اے خلاف ورزیاں، اور پروڈکشن آرڈرز کا جائزہ۔'
+                ? 'کاروباری سنگ میل، اہم تاخیری الرٹس، اور پروڈکشن آرڈرز کا جائزہ۔'
                 : currentRole === 'hamza'
-                ? 'آپریشنز کیو ٹریج، ڈیزائنر تفویض، اور عملے کی ایس ایل اے نگرانی۔'
+                ? 'آپریشنز کیو ٹریج، ڈیزائنر تفویض، اور عملے کے رسپانس اوقات کی نگرانی۔'
                 : currentRole === 'usman'
                 ? 'تفویض شدہ انکوائری تھری ڈی ماک اپس، کلائنٹ پیغامات اور منظوری۔'
                 : currentRole === 'umair'
@@ -341,18 +341,18 @@ export default function NotificationsPage() {
                 : 'ورک سٹیشن مینوفیکچرنگ، معائنہ کوالٹی اور ہولڈ الرٹس۔'
               : isRoman
               ? currentRole === 'owner'
-                ? 'Business milestones, urgent SLA alerts aur production orders ka overview.'
+                ? 'Business milestones, urgent overdue alerts aur production orders ka overview.'
                 : currentRole === 'hamza'
-                ? 'Inquiry triage, designer assignment aur staff SLA tracking.'
+                ? 'Inquiry triage, designer assignment aur staff response tracking.'
                 : currentRole === 'usman'
                 ? 'Assigned CAD mockups, revision requests aur customer approvals.'
                 : currentRole === 'umair'
                 ? 'Pending quotes, accepted orders aur billing clearance.'
                 : 'Workstation production line arrivals, QC inspections aur defect alerts.'
               : currentRole === 'owner'
-              ? 'Executive business milestones, critical SLA breaches, and production order releases.'
+              ? 'Executive business milestones, critical overdue alerts, and production order releases.'
               : currentRole === 'hamza'
-              ? 'Operational queue triage, designer assignment tracking, and staff SLA escalations.'
+              ? 'Operational queue triage, designer assignment tracking, and overdue escalations.'
               : currentRole === 'usman'
               ? 'Assigned inquiry CAD mockups, revision requests, and direct customer approvals.'
               : currentRole === 'umair'
@@ -841,7 +841,7 @@ export default function NotificationsPage() {
                       {item.is_urgent && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 uppercase flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" />
-                          <span>{isUrdu ? 'زائد المیعاد ایس ایل اے' : 'Overdue SLA'}</span>
+                          <span>{isUrdu ? 'زائد المیعاد' : 'Overdue'}</span>
                         </span>
                       )}
 

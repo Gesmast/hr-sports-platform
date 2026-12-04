@@ -157,7 +157,7 @@ export function DesignerDashboardView() {
             Aslam-o-Alaikum! {currentUser.name}
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-0.5">
-            CAD Proofs, Client Chat &amp; 8h First-Reply SLA Desk
+            CAD Proofs, Client Chat &amp; 8h First-Reply Desk
           </p>
         </div>
 

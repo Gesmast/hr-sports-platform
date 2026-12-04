@@ -17,16 +17,16 @@ export default function AnalyticsDashboardPage() {
               {isUrdu
                 ? 'فیکٹری مینوفیکچرنگ و پروڈکشن اینالیٹکس'
                 : isRoman
-                ? 'Factory Production aur SLA Analytics'
-                : 'Factory Production & SLA Analytics'}
+                ? 'Factory Production aur Response Analytics'
+                : 'Factory Production & Response Analytics'}
             </span>
           </h1>
           <p className="text-xs text-muted mt-1">
             {isUrdu
-              ? 'انکوائری تبادلوں کا تناسب، SLA رسپانس اوقات، اور فیکٹری آؤٹ پٹ کے تفصیلی چارٹس'
+              ? 'انکوائری تبادلوں کا تناسب، رسپانس اوقات، اور فیکٹری آؤٹ پٹ کے تفصیلی چارٹس'
               : isRoman
-              ? 'Inquiry-to-order conversion rate, SLA first response benchmarks, aur factory unit output ke charts'
-              : 'Inquiry-to-order conversion rate, SLA first response benchmarks, and weekly unit outputs'}
+              ? 'Inquiry-to-order conversion rate, first-response benchmarks, aur factory unit output ke charts'
+              : 'Inquiry-to-order conversion rate, first-response benchmarks, and weekly unit outputs'}
           </p>
         </div>
       </div>

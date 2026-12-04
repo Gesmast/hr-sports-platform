@@ -63,7 +63,7 @@ export function FactoryHealthScores() {
       detailedBreakdown: {
         roleDescription: 'Responsible for receiving incoming website leads, assigning them to designers within 24 hours, and scheduling daily target piece quotas across all 10 floor stations.',
         kpis: [
-          { name: '24-Hour Assignment SLA Met', score: '97.6%', status: 'optimal' },
+          { name: '24-Hour Assignment Target Met', score: '97.6%', status: 'optimal' },
           { name: 'Floor Daily Targets Dispatched On-Time', score: '100%', status: 'optimal' },
           { name: 'Active Rush Emergencies Managed', score: '1 Order (Job #248)', status: 'normal' },
         ],
@@ -148,7 +148,7 @@ export function FactoryHealthScores() {
       status: 'online',
       metrics: [
         { label: 'Quotations Prepared', value: '38', sub: 'Pricing issued', good: true },
-        { label: 'Quotations Pending', value: '2', sub: 'Within SLA clock', good: true },
+        { label: 'Quotations Pending', value: '2', sub: 'Within 24h timer', good: true },
         { label: 'Orders Fully Billed', value: '45', sub: 'Commercial invoices sent', good: true },
         { label: 'Billing Pending', value: '2', sub: 'Dispatched without bill', good: false },
       ],

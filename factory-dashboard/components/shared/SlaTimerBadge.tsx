@@ -45,7 +45,7 @@ export function SlaTimerBadge({
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-[#ECFDF5] text-[#10B981] border border-[#A7F3D0] dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/40">
         <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-        <span>{isUrdu ? '8 گھنٹے ایس ایل اے پورا' : isRoman ? '8h SLA Poora' : '8h SLA Met'}</span>
+        <span>{isUrdu ? '8 گھنٹے میں جواب مکمل' : isRoman ? '8h Reply Poora' : '8h Reply On Time'}</span>
       </span>
     );
   }

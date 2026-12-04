@@ -219,7 +219,7 @@ export default function InquiriesListPage() {
           id: 'awaiting_reply',
           title: 'Awaiting 1st Reply',
           value: awaitingReplyCount,
-          sub: '8h Designer response SLA',
+          sub: '8h Designer reply window',
           icon: Clock,
           tone: 'border-amber-200/80 dark:border-amber-900/50 text-amber-700 dark:text-amber-300',
           activeTone: 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30',
@@ -292,7 +292,7 @@ export default function InquiriesListPage() {
         id: 'unassigned',
         title: '1. Needs Assignment',
         value: unassignedCount,
-        sub: '16h Coordinator SLA queue',
+        sub: '16h Coordinator assignment window',
         icon: Clock,
         tone: 'border-amber-200/70 dark:border-amber-900/40 text-amber-700 dark:text-amber-300',
         activeTone: 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30',
@@ -317,9 +317,9 @@ export default function InquiriesListPage() {
       },
       {
         id: 'overdue',
-        title: 'SLA Breached',
+        title: 'Overdue',
         value: overdueCount,
-        sub: 'Past 16h or 24h deadline',
+        sub: 'Past 16h or 24h response deadline',
         icon: AlertTriangle,
         tone: 'border-rose-200/70 dark:border-rose-900/40 text-rose-700 dark:text-rose-300',
         activeTone: 'border-rose-400 bg-rose-50/70 dark:bg-rose-950/30',
@@ -347,7 +347,7 @@ export default function InquiriesListPage() {
         { id: 'awaiting_reply', label: `Needs 1st Reply (${awaitingReplyCount})` },
         { id: 'design', label: `In Design (${inDesignCount})` },
         { id: 'approved', label: `Approved (${approvedCount})` },
-        { id: 'overdue', label: `SLA Overdue (${overdueCount})` },
+        { id: 'overdue', label: `Overdue (${overdueCount})` },
       ];
     }
     if (isAccounts) {
@@ -432,15 +432,15 @@ export default function InquiriesListPage() {
     ? 'My Design Inquiry Queue'
     : isAccounts
     ? 'Commercials & Quote Desk'
-    : 'Inquiries & Executive SLA Desk';
+    : 'Inquiries & Response Command Desk';
 
   const headerDesc = isCoordinator
-    ? '16h designer assignment window, 24h master timer visibility, and design intake status'
+    ? '16h designer assignment window, 24h customer response countdown, and design intake status'
     : isDesigner
-    ? '8h designer first-reply SLA, 24h customer countdown, and tech-pack revisions'
+    ? '8h first-reply window, 24h customer countdown, and tech-pack revisions'
     : isAccounts
     ? 'Design-approved inquiries ready for 24h formal quotations and payment handoff'
-    : 'Full 24h master SLA visibility, assignment pipeline, and commercial readiness';
+    : 'Live 24h response tracking, designer assignment pipeline, and commercial readiness';
 
   return (
     <motion.div
@@ -449,19 +449,19 @@ export default function InquiriesListPage() {
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className="space-y-6 max-w-[1580px] mx-auto pb-12"
     >
-      {/* Top Role-Aware SLA Triage Header */}
+      {/* Top Role-Aware Response Triage Header */}
       <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/60 dark:from-indigo-950/30 dark:via-surface dark:to-violet-950/20 border border-indigo-200/80 dark:border-indigo-900/60 rounded-3xl p-5 sm:p-6 shadow-xs">
         <div>
           <div className="text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-[10px] font-bold uppercase tracking-wider">
-              <Timer className="w-3 h-3" /> {isAccounts ? 'Commercial Quote Desk' : '24h SLA Pipeline'}
+              <Timer className="w-3 h-3" /> {isAccounts ? 'Commercial Quote Desk' : '24h Response Timer'}
             </span>
             <span>{todayStr}</span>
             <span>•</span>
             <span>{karachiTime || '...'}</span>
             {overdueCount > 0 && !isAccounts && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
-                <Flame className="w-3 h-3" /> {overdueCount} SLA Overdue
+                <Flame className="w-3 h-3" /> {overdueCount} Overdue
               </span>
             )}
           </div>
@@ -580,45 +580,51 @@ export default function InquiriesListPage() {
             const desDiffMs = assignedMs + 8 * 3600 * 1000 - nowMs;
 
             const hasReplied = Boolean(it.firstResponseAt);
+            const isAlreadyCompleted =
+              hasReplied || ['design_approved', 'Approved', 'quoted', 'converted'].includes(it.status);
             const repliedElapsedMs = hasReplied
               ? Math.max(0, new Date(it.firstResponseAt).getTime() - createdMs)
               : 0;
 
             const primaryTimerText = hasReplied
               ? `Replied in ${formatHMS(repliedElapsedMs)}`
+              : isAlreadyCompleted
+              ? 'Design Completed'
               : isDesigner && Boolean(it.assignedDesignerId)
               ? desDiffMs > 0
                 ? `${formatHMS(desDiffMs)} left`
-                : `-${formatHMS(desDiffMs)} Overdue`
+                : `Overdue ${formatHMS(desDiffMs)}`
               : masterDiffMs > 0
               ? `${formatHMS(masterDiffMs)} left`
-              : `-${formatHMS(masterDiffMs)} Overdue`;
+              : `Overdue ${formatHMS(masterDiffMs)}`;
 
             const secondaryTimerText = isCoordinator
               ? Boolean(it.assignedDesignerId)
                 ? 'Designer Assigned'
+                : isAlreadyCompleted
+                ? 'Handled • Unassigned'
                 : coordDiffMs > 0
                 ? `Assign: ${formatHMS(coordDiffMs)}`
-                : `Coord Late -${formatHMS(coordDiffMs)}`
+                : `Overdue ${formatHMS(coordDiffMs)}`
               : isDesigner
-              ? hasReplied
-                ? '8h Reply Met'
-                : `24h Total: ${masterDiffMs > 0 ? formatHMS(masterDiffMs) : `-${formatHMS(masterDiffMs)}`}`
+              ? isAlreadyCompleted
+                ? '8h Reply Completed'
+                : `24h Clock: ${masterDiffMs > 0 ? formatHMS(masterDiffMs) : `Overdue ${formatHMS(masterDiffMs)}`}`
               : isAccounts
               ? it.status === 'quoted'
                 ? 'Quote Issued'
                 : it.status === 'converted'
                 ? 'Order Active'
                 : 'Ready for Quote'
-              : !it.assignedDesignerId
+              : !it.assignedDesignerId && !isAlreadyCompleted
               ? coordDiffMs > 0
-                ? `16h Coord: ${formatHMS(coordDiffMs)}`
-                : `Coord Late -${formatHMS(coordDiffMs)}`
-              : !hasReplied
+                ? `16h Assign: ${formatHMS(coordDiffMs)}`
+                : `Assign Overdue ${formatHMS(coordDiffMs)}`
+              : !isAlreadyCompleted
               ? desDiffMs > 0
-                ? `8h Des: ${formatHMS(desDiffMs)}`
-                : `Des Late -${formatHMS(desDiffMs)}`
-              : 'SLA Complete';
+                ? `8h Reply: ${formatHMS(desDiffMs)}`
+                : `Reply Overdue ${formatHMS(desDiffMs)}`
+              : 'Completed';
 
             return (
               <div
