@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n/context';
 import { useRole } from '@/lib/auth/role-context';
-import { calculateInquiryTimers, SlaCalculation } from '@/lib/sla-engine';
+import { calculateInquiryTimers, formatHMS } from '@/lib/sla-engine';
 import {
   MessageSquareText,
   Search,
@@ -24,12 +24,6 @@ import {
   Palette,
 } from 'lucide-react';
 
-function formatSlaHeadline(sla: SlaCalculation, labelPrefix: string): string {
-  if (sla.status === 'MET') return `${labelPrefix} Met`;
-  if (sla.isOverdue) return `${labelPrefix} OVERDUE +${sla.formattedOverdue || '0m'}`;
-  return `${sla.formattedRemaining} left (${labelPrefix})`;
-}
-
 export default function InquiriesListPage() {
   const { isUrdu, isRoman } = useI18n();
   const { currentUser, currentRole } = useRole();
@@ -43,6 +37,7 @@ export default function InquiriesListPage() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [karachiTime, setKarachiTime] = useState('');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
     setActiveTab('all');
@@ -50,6 +45,7 @@ export default function InquiriesListPage() {
 
   useEffect(() => {
     const updateTime = () => {
+      setNowMs(Date.now());
       setKarachiTime(
         new Intl.DateTimeFormat('en-US', {
           timeZone: 'Asia/Karachi',
@@ -577,29 +573,52 @@ export default function InquiriesListPage() {
                 ? 'design approved'
                 : String(it.status).replace(/_/g, ' ');
 
-            const primaryTimerText = isDesigner && des
-              ? formatSlaHeadline(des, '8h Reply')
-              : formatSlaHeadline(master, '24h SLA');
+            const createdMs = it.createdAt ? new Date(it.createdAt).getTime() : nowMs;
+            const assignedMs = it.assignedAt ? new Date(it.assignedAt).getTime() : createdMs;
+            const masterDiffMs = createdMs + 24 * 3600 * 1000 - nowMs;
+            const coordDiffMs = createdMs + 16 * 3600 * 1000 - nowMs;
+            const desDiffMs = assignedMs + 8 * 3600 * 1000 - nowMs;
+
+            const hasReplied = Boolean(it.firstResponseAt);
+            const repliedElapsedMs = hasReplied
+              ? Math.max(0, new Date(it.firstResponseAt).getTime() - createdMs)
+              : 0;
+
+            const primaryTimerText = hasReplied
+              ? `Replied in ${formatHMS(repliedElapsedMs)}`
+              : isDesigner && Boolean(it.assignedDesignerId)
+              ? desDiffMs > 0
+                ? `${formatHMS(desDiffMs)} left`
+                : `-${formatHMS(desDiffMs)} Overdue`
+              : masterDiffMs > 0
+              ? `${formatHMS(masterDiffMs)} left`
+              : `-${formatHMS(masterDiffMs)} Overdue`;
 
             const secondaryTimerText = isCoordinator
-              ? coord.status === 'MET'
-                ? 'Assigned OK'
-                : coord.isOverdue
-                ? `Coord 16h Overdue +${coord.formattedOverdue}`
-                : `Assign in ${coord.formattedRemaining}`
+              ? Boolean(it.assignedDesignerId)
+                ? 'Designer Assigned'
+                : coordDiffMs > 0
+                ? `Assign: ${formatHMS(coordDiffMs)}`
+                : `Coord Late -${formatHMS(coordDiffMs)}`
               : isDesigner
-              ? formatSlaHeadline(master, '24h Master')
+              ? hasReplied
+                ? '8h Reply Met'
+                : `24h Total: ${masterDiffMs > 0 ? formatHMS(masterDiffMs) : `-${formatHMS(masterDiffMs)}`}`
               : isAccounts
               ? it.status === 'quoted'
                 ? 'Quote Issued'
                 : it.status === 'converted'
                 ? 'Order Active'
                 : 'Ready for Quote'
-              : coord.status !== 'MET'
-              ? `16h Coord: ${coord.isOverdue ? `+${coord.formattedOverdue} late` : coord.formattedRemaining}`
-              : des
-              ? `8h Des: ${des.status === 'MET' ? 'Met' : des.isOverdue ? `+${des.formattedOverdue} late` : des.formattedRemaining}`
-              : '16h Coord Met';
+              : !it.assignedDesignerId
+              ? coordDiffMs > 0
+                ? `16h Coord: ${formatHMS(coordDiffMs)}`
+                : `Coord Late -${formatHMS(coordDiffMs)}`
+              : !hasReplied
+              ? desDiffMs > 0
+                ? `8h Des: ${formatHMS(desDiffMs)}`
+                : `Des Late -${formatHMS(desDiffMs)}`
+              : 'SLA Complete';
 
             return (
               <div

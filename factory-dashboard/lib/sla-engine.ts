@@ -25,6 +25,15 @@ export function formatDuration(totalMinutes: number): string {
   return `${minutes}m`;
 }
 
+export function formatHMS(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(Math.abs(ms) / 1000));
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+}
+
 /**
  * 8-Hour First Response SLA Engine
  */

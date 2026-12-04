@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { calculateFirstResponseSla, SlaCalculation } from '@/lib/sla-engine';
+import { calculateFirstResponseSla, formatHMS, SlaCalculation } from '@/lib/sla-engine';
 import { Clock, AlertTriangle, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
 
@@ -22,12 +22,21 @@ export function SlaTimerBadge({
   const [sla, setSla] = useState<SlaCalculation>(() =>
     calculateFirstResponseSla(createdAt, isFirstResponseMet, deadline)
   );
+  const [liveHMS, setLiveHMS] = useState<string>(() => {
+    const startMs = new Date(createdAt).getTime();
+    const dlMs = deadline ? new Date(deadline).getTime() : startMs + 8 * 3600 * 1000;
+    return formatHMS(dlMs - Date.now());
+  });
 
   useEffect(() => {
-    // Tick every 30 seconds for live countdown
-    const timer = setInterval(() => {
+    const update = () => {
       setSla(calculateFirstResponseSla(createdAt, isFirstResponseMet, deadline));
-    }, 30000);
+      const startMs = new Date(createdAt).getTime();
+      const dlMs = deadline ? new Date(deadline).getTime() : startMs + 8 * 3600 * 1000;
+      setLiveHMS(formatHMS(dlMs - Date.now()));
+    };
+    update();
+    const timer = setInterval(update, 1000);
 
     return () => clearInterval(timer);
   }, [createdAt, isFirstResponseMet, deadline]);
@@ -47,10 +56,10 @@ export function SlaTimerBadge({
         <AlertCircle className="w-3.5 h-3.5 text-[#DC2626]" />
         <span>
           {isUrdu
-            ? `${sla.formattedOverdue} تاخیر`
+            ? `${liveHMS} تاخیر`
             : isRoman
-            ? `${sla.formattedOverdue} late ho gaya`
-            : `Overdue by ${sla.formattedOverdue}`}
+            ? `${liveHMS} late ho gaya`
+            : `Overdue -${liveHMS}`}
         </span>
       </span>
     );
@@ -62,10 +71,10 @@ export function SlaTimerBadge({
         <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] animate-bounce" />
         <span>
           {isUrdu
-            ? `انتباہ: ${sla.formattedRemaining} باقی`
+            ? `انتباہ: ${liveHMS} باقی`
             : isRoman
-            ? `Warning: ${sla.formattedRemaining} baaki`
-            : `1hr Warning (${sla.formattedRemaining} left)`}
+            ? `Warning: ${liveHMS} baaki`
+            : `1hr Warning (${liveHMS} left)`}
         </span>
       </span>
     );
@@ -76,10 +85,10 @@ export function SlaTimerBadge({
       <Clock className="w-3.5 h-3.5 text-[#64748B]" />
       <span>
         {isUrdu
-          ? `${sla.formattedRemaining} باقی`
+          ? `${liveHMS} باقی`
           : isRoman
-          ? `${sla.formattedRemaining} baaki hai`
-          : `${sla.formattedRemaining} left`}
+          ? `${liveHMS} baaki hai`
+          : `${liveHMS} left`}
       </span>
     </span>
   );
