@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useRole } from '@/lib/auth/role-context';
 import { LoginScreen } from '@/components/auth/LoginScreen';
+import { UnderTheWorksCard } from '@/components/auth/UnderTheWorksCard';
 import { Header } from '@/components/layout/Header';
 import { LeftIconRail } from '@/components/layout/LeftIconRail';
 import { OverlayDrawer } from '@/components/layout/OverlayDrawer';
@@ -13,9 +15,25 @@ import { RoleSelector } from '@/components/shared/RoleSelector';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { X } from 'lucide-react';
 
+const UNFINISHED_ROLE_PREFIXES = [
+  '/coordinator',
+  '/design-desk',
+  '/accounts',
+  '/store',
+  '/stations',
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useRole();
+  const { isAuthenticated, currentRole, currentUser } = useRole();
+  const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const lockUnfinishedOnVps = process.env.NEXT_PUBLIC_LOCK_UNFINISHED_ROLES === 'true';
+  const isUnfinishedRoute = UNFINISHED_ROLE_PREFIXES.some((prefix) =>
+    pathname?.startsWith(prefix)
+  );
+  const showUnderTheWorks =
+    lockUnfinishedOnVps && (currentRole !== 'owner' || isUnfinishedRoute);
 
   // If not authenticated, display the Login Screen directly (SSR & Client match seamlessly)
   if (!isAuthenticated) {
@@ -43,7 +61,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Main Content Pane (Independent scroll pane with clean Cool Ice Gray canvas) */}
           <main className="flex-1 overflow-y-auto h-full min-h-0 p-4 sm:p-6 lg:p-8 bg-[#F4F6F9] dark:bg-bg transition min-w-0">
-            {children}
+            {showUnderTheWorks ? (
+              <UnderTheWorksCard roleLabel={currentUser?.title} />
+            ) : (
+              children
+            )}
           </main>
         </div>
 
