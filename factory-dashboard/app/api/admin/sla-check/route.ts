@@ -20,7 +20,7 @@ export async function POST() {
     const { data: existingAlerts } = await sb
       .from('notifications')
       .select('inquiry_id, event_type, target_role')
-      .in('event_type', ['sla_coord_2h_overdue', 'sla_designer_8h_overdue', 'sla_master_24h_overdue']);
+      .in('event_type', ['sla_coord_16h_overdue', 'sla_designer_8h_overdue', 'sla_master_24h_overdue']);
 
     const sentSet = new Set(
       (existingAlerts || []).map((a: any) => `${a.inquiry_id}:${a.event_type}:${a.target_role}`)
@@ -38,18 +38,18 @@ export async function POST() {
 
       const ref = inq.reference_id || inq.id.slice(0, 8);
 
-      // 1. Coordinator 2-hour assignment SLA overdue
+      // 1. Coordinator 16-hour assignment SLA overdue
       if (
-        timers.coordinator2h.isOverdue &&
-        !sentSet.has(`${inq.id}:sla_coord_2h_overdue:hamza`)
+        timers.coordinator16h.isOverdue &&
+        !sentSet.has(`${inq.id}:sla_coord_16h_overdue:hamza`)
       ) {
         toInsert.push({
           target_role: 'hamza',
-          event_type: 'sla_coord_2h_overdue',
+          event_type: 'sla_coord_16h_overdue',
           inquiry_id: inq.id,
           request_no: inq.reference_id,
-          title: `2h Assignment SLA Overdue: #${ref}`,
-          message: `Inquiry #${ref} (${inq.garment_type || 'Custom Apparel'}) has waited over 2 hours without designer assignment.`,
+          title: `16h Assignment SLA Overdue: #${ref}`,
+          message: `Inquiry #${ref} (${inq.garment_type || 'Custom Apparel'}) has waited over 16 hours without designer assignment.`,
           link: '/coordinator',
           is_urgent: true,
           is_read: false,

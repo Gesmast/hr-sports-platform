@@ -208,7 +208,7 @@ function calcWindow(startMs: number, hours: number, isMet: boolean): SlaCalculat
 /**
  * Dual-Layer Inquiry SLA Timers:
  * - master24h: Consistent 24h clock from customer submission (shown to Coordinator & Designer)
- * - coordinator2h: Internal 2h clock for Coordinator to assign a designer
+ * - coordinator16h: Internal 16h clock for Coordinator to assign a designer
  * - designer8h: Internal 8h clock from assignment for Designer's first reply
  */
 export function calculateInquiryTimers(params: {
@@ -224,7 +224,7 @@ export function calculateInquiryTimers(params: {
 
   return {
     master24h: calcWindow(createdMs, 24, hasReplied),
-    coordinator2h: calcWindow(createdMs, 2, assignedFlag),
+    coordinator16h: calcWindow(createdMs, 16, assignedFlag),
     designer8h: assignedFlag ? calcWindow(assignedMs, 8, hasReplied) : null,
   };
 }
