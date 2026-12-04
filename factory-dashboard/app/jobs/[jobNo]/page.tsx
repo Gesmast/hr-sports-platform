@@ -41,6 +41,11 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
   const [targetDateInput, setTargetDateInput] = useState<string>('');
   const [targetTimingInput, setTargetTimingInput] = useState<string>('Morning (08:00-12:00)');
   const [savingTarget, setSavingTarget] = useState(false);
+  const [showAllStageTarget, setShowAllStageTarget] = useState(false);
+  const [allStageQty, setAllStageQty] = useState<string>('');
+  const [allStageDate, setAllStageDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [allStageTiming, setAllStageTiming] = useState<string>('Morning (08:00-12:00)');
+  const [savingAllTargets, setSavingAllTargets] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteReason, setDeleteReason] = useState('Order cancelled by client');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -173,6 +178,64 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
       alert('Error saving target: ' + err.message);
     } finally {
       setSavingTarget(false);
+    }
+  };
+
+  const isStageNotRequired = (stageKey: string, status: string, processType?: string): boolean => {
+    if (status === 'Not Required') return true;
+    const proc = (processType || '').toLowerCase();
+    if (proc.includes('cut') && (stageKey === 'printing' || stageKey === 'heatTransfer')) {
+      return true;
+    }
+    if (proc.includes('only print') && !['cutting', 'printing'].includes(stageKey)) {
+      return true;
+    }
+    return false;
+  };
+
+  // Coordinator / Owner action: Apply one target across all active/pending stages of this job
+  const handleSaveAllStageTargets = async (stagesObj: Record<string, any>, processType?: string) => {
+    try {
+      setSavingAllTargets(true);
+      const qtyNum = Number(allStageQty) || 0;
+      if (qtyNum <= 0) {
+        alert('Please enter a valid Target Qty greater than 0.');
+        return;
+      }
+
+      const activeStages = stageKeysOrder.filter((key) => {
+        const st = stagesObj[key] || {};
+        const status = st.status || 'Pending';
+        if (status === 'Complete' || key === 'quality') return false;
+        if (isStageNotRequired(key, status, processType)) return false;
+        return true;
+      });
+
+      await Promise.all(
+        activeStages.map((stageKey) =>
+          fetch(`/api/data/jobs/${jobNo}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'set_stage_target',
+              stageKey,
+              targetQty: qtyNum,
+              targetDate: allStageDate || new Date().toISOString().slice(0, 10),
+              targetTiming: allStageTiming,
+              assignedBy: currentUser.name,
+            }),
+          })
+        )
+      );
+
+      setActionNotice(`One target (${qtyNum} pcs • ${allStageDate}) applied across ${activeStages.length} active stages.`);
+      setTimeout(() => setActionNotice(null), 5000);
+      setShowAllStageTarget(false);
+      await loadJobDetails();
+    } catch (err: any) {
+      alert('Error saving all-stage targets: ' + err.message);
+    } finally {
+      setSavingAllTargets(false);
     }
   };
 
@@ -350,29 +413,103 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
 
         {/* 10 Production Stages Timeline */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
               <Layers className="w-4 h-4 text-muted" />
               <span>10-Stage Shop Floor Progression</span>
             </h2>
-            {isOwner && (
-              <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
-                <Crown className="w-3 h-3" />
-                <span>Executive Owner Control Active (Revert Allowed)</span>
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {canSetTarget && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllStageTarget((v) => !v);
+                    setAllStageQty(String(job.totalQty || primaryItem.qty || ''));
+                  }}
+                  className="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  <span>{showAllStageTarget ? 'Close All-Stage Target' : 'Set One Target for All Stages'}</span>
+                </button>
+              )}
+              {isOwner && (
+                <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                  <Crown className="w-3 h-3" />
+                  <span>Executive Owner Control Active (Revert Allowed)</span>
+                </span>
+              )}
+            </div>
           </div>
+
+          {/* All-Stage Target Bulk Planner */}
+          {showAllStageTarget && canSetTarget && (
+            <div className="p-4 rounded-xl border border-teal-500/40 bg-teal-50/40 dark:bg-teal-950/20 flex flex-wrap items-end gap-3 text-xs">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                  Target Qty (All Active Stages)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={allStageQty}
+                  onChange={(e) => setAllStageQty(e.target.value)}
+                  className="w-32 px-2.5 py-1.5 rounded-lg border border-border bg-surface text-ink font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                  Target Date
+                </label>
+                <input
+                  type="date"
+                  value={allStageDate}
+                  onChange={(e) => setAllStageDate(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-ink font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                  Shift Timing
+                </label>
+                <select
+                  value={allStageTiming}
+                  onChange={(e) => setAllStageTiming(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-ink font-mono text-xs"
+                >
+                  <option value="Morning (08:00-12:00)">Morning (08:00-12:00)</option>
+                  <option value="Midday (12:00-16:00)">Midday (12:00-16:00)</option>
+                  <option value="Afternoon (16:00-20:00)">Afternoon (16:00-20:00)</option>
+                  <option value="Evening / Overtime">Evening / Overtime</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={savingAllTargets}
+                onClick={() => handleSaveAllStageTargets(stagesObj, primaryItem.process_type)}
+                className="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                {savingAllTargets ? 'Applying...' : 'Apply to All Active Stages'}
+              </button>
+            </div>
+          )}
 
           <div className="divide-y divide-border border border-border rounded-base overflow-hidden bg-surface-elevated">
             {stageKeysOrder.map((key) => {
               const stageData = stagesObj[key] || {};
-              const status = stageData.status || 'Pending';
+              const rawStatus = stageData.status || 'Pending';
+              const notRequired = isStageNotRequired(key, rawStatus, primaryItem.process_type);
+              const status = notRequired ? 'Not Required' : rawStatus;
               const isComplete = status === 'Complete';
               const isInProcess = status === 'In Process';
               const isEditingThis = editingTargetStage === key;
 
               return (
-                <div key={key} className="p-3.5 hover:bg-surface/50 transition space-y-2.5">
+                <div
+                  key={key}
+                  className={`p-3.5 transition space-y-2.5 ${
+                    notRequired ? 'opacity-50 bg-surface/30' : 'hover:bg-surface/50'
+                  }`}
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-3">
                       <div
@@ -413,7 +550,9 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
                     <div className="flex flex-wrap items-center gap-2.5 justify-between sm:justify-end">
                       <span
                         className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold border ${
-                          isComplete
+                          notRequired
+                            ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30'
+                            : isComplete
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                             : isInProcess
                             ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30'
@@ -423,7 +562,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ jobNo: str
                         {status}
                       </span>
 
-                      {canSetTarget && !isComplete && (
+                      {canSetTarget && !isComplete && !notRequired && (
                         <button
                           type="button"
                           onClick={() => {
