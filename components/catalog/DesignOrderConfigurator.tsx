@@ -554,15 +554,45 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: 'array' });
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+
+      const pickCol = (normRow: Record<string, unknown>, candidates: string[]) => {
+        for (const key of candidates) {
+          if (normRow[key] !== undefined && String(normRow[key]).trim() !== '') {
+            return String(normRow[key]).trim();
+          }
+        }
+        return '';
+      };
+
       const parsed: OrderRosterEntry[] = rows
-        .map((r) => ({
-          player_name: String(r.Name || r.name || r['Player Name'] || '').trim() || null,
-          player_number: String(r.Number || r.number || r['Jersey Number'] || '').trim() || null,
-          size: String(r.Size || r.size || 'M').trim().toUpperCase(),
-          notes: String(r.Notes || r.notes || '').trim() || null,
-        }))
-        .filter((r) => r.size);
+        .map<OrderRosterEntry | null>((r) => {
+          const norm: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(r)) {
+            norm[k.trim().toLowerCase()] = v;
+          }
+          const name = pickCol(norm, ['name', 'player name', 'player_name', 'player', 'full name']);
+          const num = pickCol(norm, [
+            'number',
+            'jersey number',
+            'jersey #',
+            'player number',
+            'player_number',
+            'no',
+            'no.',
+            '#',
+          ]);
+          const sizeRaw = pickCol(norm, ['size', 'garment size', 'shirt size']);
+          const notes = pickCol(norm, ['notes', 'note', 'remarks']);
+          if (!name && !num && !sizeRaw) return null;
+          return {
+            player_name: name || null,
+            player_number: num || null,
+            size: (sizeRaw || 'M').toUpperCase(),
+            notes: notes || null,
+          };
+        })
+        .filter((r): r is OrderRosterEntry => r !== null);
 
       if (parsed.length === 0) {
         setErrorMsg('No roster rows found. Include columns: Name, Number, Size.');
@@ -1026,10 +1056,30 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                       />
                     </button>
                     {openStyleSection === 'pricing' && (
-                      <div className="p-4 bg-white space-y-2">
-                        <p className="text-xs text-[#6E6E73]">
-                          Click any tier below to apply its minimum quantity:
-                        </p>
+                      <div className="p-4 bg-white space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E7EB]">
+                          <label className="text-xs font-medium text-[#1D1D1F]">
+                            Enter Quantity (pcs)
+                          </label>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="number"
+                              min={1}
+                              value={totalQty || ''}
+                              onChange={(e) => {
+                                const val = Math.max(1, Number(e.target.value) || 1);
+                                handleSelectTier(val);
+                              }}
+                              className="w-24 px-3 py-1.5 text-sm font-medium text-center rounded-lg border border-[#E5E7EB] focus:outline-none focus:border-[#1D1D1F]"
+                            />
+                            <div className="text-xs text-[#6E6E73]">
+                              Est.{' '}
+                              <span className="font-semibold text-[#1D1D1F]">
+                                ${itemsTotal.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                         <div className="grid grid-cols-3 gap-2.5">
                           {sortedTiers.map((tier) => {
                             const isCurrent = activeTier?.id === tier.id && !isSampleOrder;
@@ -1560,101 +1610,97 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                               type="file"
                               accept=".xlsx,.xls,.csv"
                               className="hidden"
-                              onChange={(e) =>
-                                e.target.files?.[0] && handleExcelRosterImport(e.target.files[0])
-                              }
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleExcelRosterImport(f);
+                                e.target.value = '';
+                              }}
                             />
                           </label>
                         </div>
                       </div>
 
-                      <textarea
-                        rows={2}
-                        placeholder="Or paste rows directly from Excel / Google Sheets (Name [Tab] Number [Tab] Size)..."
-                        onPaste={(e) => {
-                          const text = e.clipboardData.getData('text');
-                          if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
-                          e.preventDefault();
-                          const lines = text
-                            .split(/\r?\n/)
-                            .map((l) => l.trim())
-                            .filter(Boolean);
-                          const parsed: OrderRosterEntry[] = lines.map((line) => {
-                            const cols = line.split('\t').map((c) => c.trim());
-                            return {
-                              player_name: cols[0] || null,
-                              player_number: cols[1] || null,
-                              size: (cols[2] || 'M').toUpperCase(),
-                              notes: cols[3] || null,
-                            };
-                          });
-                          if (parsed.length > 0) {
-                            setRosterEntries((prev) =>
-                              prev.length === 1 && !prev[0].player_name && !prev[0].player_number
-                                ? parsed
-                                : [...prev, ...parsed]
-                            );
-                          }
-                        }}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5E7EB] bg-[#F5F5F7]/60 text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
-                      />
-
-                      <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-                        {rosterEntries.map((row, idx) => (
-                          <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                            <input
-                              value={row.player_name || ''}
-                              onChange={(e) =>
-                                setRosterEntries((prev) =>
-                                  prev.map((r, i) =>
-                                    i === idx ? { ...r, player_name: e.target.value } : r
+                      <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                        <div className="grid grid-cols-12 gap-2 px-3 py-2 bg-[#F5F5F7] border-b border-[#E5E7EB] text-[11px] font-medium uppercase tracking-wider text-[#6E6E73]">
+                          <div className="col-span-5">Player Name</div>
+                          <div className="col-span-3">Jersey #</div>
+                          <div className="col-span-3">Size</div>
+                          <div className="col-span-1 text-right"> </div>
+                        </div>
+                        <div className="divide-y divide-[#E5E7EB] max-h-56 overflow-y-auto bg-white">
+                          {rosterEntries.map((row, idx) => (
+                            <div key={idx} className="grid grid-cols-12 gap-2 px-3 py-2 items-center">
+                              <input
+                                value={row.player_name || ''}
+                                onChange={(e) =>
+                                  setRosterEntries((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, player_name: e.target.value } : r
+                                    )
                                   )
-                                )
-                              }
-                              placeholder="Player name"
-                              className="col-span-5 px-2.5 py-2 text-base sm:text-xs rounded-lg border border-[#E5E7EB]"
-                            />
-                            <input
-                              value={row.player_number || ''}
-                              onChange={(e) =>
-                                setRosterEntries((prev) =>
-                                  prev.map((r, i) =>
-                                    i === idx ? { ...r, player_number: e.target.value } : r
+                                }
+                                placeholder="Name"
+                                className="col-span-5 px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-[#E5E7EB]"
+                              />
+                              <input
+                                value={row.player_number || ''}
+                                onChange={(e) =>
+                                  setRosterEntries((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, player_number: e.target.value } : r
+                                    )
                                   )
-                                )
-                              }
-                              placeholder="#"
-                              className="col-span-3 px-2.5 py-2 text-base sm:text-xs rounded-lg border border-[#E5E7EB]"
-                            />
-                            <select
-                              value={row.size}
-                              onChange={(e) =>
-                                setRosterEntries((prev) =>
-                                  prev.map((r, i) =>
-                                    i === idx ? { ...r, size: e.target.value } : r
+                                }
+                                placeholder="#"
+                                className="col-span-3 px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-[#E5E7EB]"
+                              />
+                              <select
+                                value={row.size}
+                                onChange={(e) =>
+                                  setRosterEntries((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, size: e.target.value } : r
+                                    )
                                   )
-                                )
-                              }
-                              className="col-span-3 px-2 py-2 text-base sm:text-xs rounded-lg border border-[#E5E7EB] bg-white"
-                            >
-                              {SIZES.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setRosterEntries((prev) => prev.filter((_, i) => i !== idx))
-                              }
-                              className="col-span-1 text-[#6E6E73] hover:text-[#1D1D1F] justify-self-center cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                                }
+                                className="col-span-3 px-2 py-1.5 text-base sm:text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                              >
+                                {SIZES.map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRosterEntries((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="col-span-1 text-[#6E6E73] hover:text-[#1D1D1F] justify-self-center cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       </div>
+
+                      {rosterEntries.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
+                          <span>Total: {totalQty} pcs</span>
+                          <span>•</span>
+                          {Object.entries(effectiveSizes)
+                            .filter(([, count]) => count > 0)
+                            .map(([sz, count]) => (
+                              <span
+                                key={sz}
+                                className="px-2 py-0.5 rounded bg-[#F5F5F7] border border-[#E5E7EB] text-[#1D1D1F]"
+                              >
+                                {sz}: {count}
+                              </span>
+                            ))}
+                        </div>
+                      )}
                     </div>
                   )}
 
