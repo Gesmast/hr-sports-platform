@@ -371,6 +371,33 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     if (!isOwnerSession && !isViewerSession) {
       return;
     }
+    if (staffId === 'viewer' && isViewerSession) {
+      const viewerProfile: StaffProfile = {
+        id: 'viewer',
+        name: 'Test Viewer',
+        title: 'Test Viewer',
+        role: 'viewer',
+        email: 'test@thehrsports.com',
+        avatarColor: 'bg-slate-600',
+      };
+      setCurrentUser(viewerProfile);
+      try {
+        sessionStorage.setItem(
+          'hr_sports_auth_session',
+          JSON.stringify({
+            id: viewerProfile.id,
+            email: viewerProfile.email,
+            role: 'viewer',
+            authRole: 'viewer',
+            name: viewerProfile.name,
+            loginTime: new Date().toISOString(),
+          })
+        );
+      } catch {
+        // Ignore
+      }
+      return;
+    }
     const found = staffList.find((s) => s.id === staffId);
     if (found) {
       if (isViewerSession && !isOwnerSession && found.role !== 'hamza' && (found.role as string) !== 'viewer') {
