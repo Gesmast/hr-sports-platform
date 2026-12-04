@@ -290,7 +290,7 @@ export function Sidebar({
           name: t.nav.analytics,
           href: '/analytics',
           icon: BarChart3,
-          roles: ['owner', 'hamza'],
+          roles: ['owner'],
         },
         {
           name: t.nav.employeeAttendance,
@@ -313,7 +313,7 @@ export function Sidebar({
           name: isUrdu ? 'اپیرل کیٹلاگ' : isRoman ? 'Apparel Catalog' : 'Apparel Catalog',
           href: '/website-management/catalog',
           icon: Shirt,
-          roles: ['owner', 'hamza', 'usman'],
+          roles: ['owner'],
         },
         {
           name: isUrdu ? 'تھیم و مواد ایڈیٹر' : isRoman ? 'Theme aur Content Editor' : 'Visual Theme & Content Editor',

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useI18n } from '@/lib/i18n/context';
 import { useRole } from '@/lib/auth/role-context';
+import { canRoleAccessPath } from '@/lib/auth/route-permissions';
 import {
   LayoutDashboard,
   MessageSquareText,
@@ -157,7 +158,13 @@ export function OverlayDrawer({ isOpen, onClose }: OverlayDrawerProps) {
 
             {/* Scrollable Navigation Groups */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
-              {navGroups.map((group) => (
+              {navGroups
+                .map((group) => ({
+                  ...group,
+                  items: group.items.filter((i) => canRoleAccessPath(currentRole, i.href)),
+                }))
+                .filter((group) => group.items.length > 0)
+                .map((group) => (
                 <div key={group.title} className="space-y-1.5">
                   <div className="px-3 text-[10px] font-mono font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
                     {group.title}

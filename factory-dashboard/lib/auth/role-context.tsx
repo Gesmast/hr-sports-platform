@@ -142,6 +142,7 @@ export const PRESET_STAFF: StaffProfile[] = [
 interface RoleContextType {
   currentUser: StaffProfile;
   currentRole: AppRole;
+  isOwnerSession: boolean;
   isAuthenticated: boolean;
   isMounted: boolean;
   switchRole: (role: AppRole, staffId?: string) => void;
@@ -158,6 +159,7 @@ const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<StaffProfile>(PRESET_STAFF[0]);
+  const [isOwnerSession, setIsOwnerSession] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isMounted, setIsMounted] = useState<boolean>(false);
   const currentUserIdRef = useRef<string | null>(null);
@@ -177,6 +179,8 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       const authSession = sessionStorage.getItem('hr_sports_auth_session');
       if (authSession) {
         const parsed = JSON.parse(authSession);
+        const ownerFlag = parsed.authRole === 'owner' || (!parsed.authRole && parsed.role === 'owner');
+        setIsOwnerSession(Boolean(ownerFlag));
         const found = PRESET_STAFF.find((s) => s.id === parsed.id || s.email?.toLowerCase() === parsed.email?.toLowerCase());
         if (found) {
           setCurrentUser(found);
@@ -296,6 +300,8 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
 
       // Successful password verification and profile detection
       const userProfile: StaffProfile = data.user;
+      const ownerSession = userProfile.role === 'owner' && userProfile.email !== 'test@thehrsports.com';
+      setIsOwnerSession(ownerSession);
       setCurrentUser(userProfile);
       setIsAuthenticated(true);
 
@@ -306,6 +312,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           id: userProfile.id,
           email: userProfile.email,
           role: userProfile.role,
+          authRole: userProfile.role,
           name: userProfile.name,
           loginTime: new Date().toISOString(),
         })
@@ -323,7 +330,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchUser = (staffId: string) => {
-    if (currentUser?.role !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+    if (!isOwnerSession) {
       return;
     }
     const found = PRESET_STAFF.find((s) => s.id === staffId);
@@ -336,6 +343,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
             id: found.id,
             email: found.email,
             role: found.role,
+            authRole: 'owner',
             name: found.name,
             loginTime: new Date().toISOString(),
           })
@@ -347,7 +355,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRole = (newRole: AppRole, staffId?: string) => {
-    if (currentUser?.role !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+    if (!isOwnerSession) {
       return;
     }
     if (staffId) {
@@ -364,6 +372,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
             id: found.id,
             email: found.email,
             role: found.role,
+            authRole: 'owner',
             name: found.name,
             loginTime: new Date().toISOString(),
           })
@@ -407,6 +416,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       value={{
         currentUser,
         currentRole: currentUser.role,
+        isOwnerSession,
         isAuthenticated,
         isMounted,
         switchRole,

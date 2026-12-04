@@ -25,7 +25,7 @@ interface RoleSelectorProps {
 }
 
 export function RoleSelector({ compact = false, className = '' }: RoleSelectorProps) {
-  const { currentUser, currentRole, switchUser, switchRole } = useRole();
+  const { currentUser, currentRole, isOwnerSession, switchUser, switchRole } = useRole();
   const { t, isUrdu, isRoman } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (currentRole !== 'owner' || currentUser?.email === 'test@thehrsports.com') {
+  if (!isOwnerSession) {
     return null;
   }
 

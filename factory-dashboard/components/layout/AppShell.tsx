@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useRole } from '@/lib/auth/role-context';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { UnderTheWorksCard } from '@/components/auth/UnderTheWorksCard';
+import { AccessDeniedCard } from '@/components/auth/AccessDeniedCard';
+import { canRoleAccessPath } from '@/lib/auth/route-permissions';
 import { Header } from '@/components/layout/Header';
 import { LeftIconRail } from '@/components/layout/LeftIconRail';
 import { OverlayDrawer } from '@/components/layout/OverlayDrawer';
@@ -23,6 +25,12 @@ const UNFINISHED_ROLE_PREFIXES = [
   '/stations',
 ];
 
+const OWNER_ONLY_PREFIXES = [
+  '/analytics',
+  '/attendance-report',
+  '/website-management',
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, currentRole, currentUser } = useRole();
   const pathname = usePathname();
@@ -32,6 +40,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isUnfinishedRoute = UNFINISHED_ROLE_PREFIXES.some((prefix) =>
     pathname?.startsWith(prefix)
   );
+  const isOwnerOnlyRoute = OWNER_ONLY_PREFIXES.some((prefix) =>
+    pathname?.startsWith(prefix)
+  );
+  const isAllowedPath = canRoleAccessPath(currentRole, pathname);
   const isViewer = currentRole === 'viewer' || currentUser?.email === 'test@thehrsports.com';
   const isViewerOnOwnerHome = isViewer && pathname === '/';
   const showUnderTheWorks =
@@ -66,7 +78,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Main Content Pane (Independent scroll pane with clean Cool Ice Gray canvas) */}
           <main className="flex-1 overflow-y-auto h-full min-h-0 p-4 sm:p-6 lg:p-8 bg-[#F4F6F9] dark:bg-bg transition min-w-0">
-            {showUnderTheWorks ? (
+            {!isAllowedPath ? (
+              <AccessDeniedCard
+                pathname={pathname || '/'}
+                userName={currentUser?.name}
+                userEmail={currentUser?.email}
+                userRole={currentRole}
+              />
+            ) : showUnderTheWorks ? (
               <UnderTheWorksCard roleLabel={currentUser?.title} />
             ) : (
               children

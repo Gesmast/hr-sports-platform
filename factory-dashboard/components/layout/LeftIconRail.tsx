@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n/context';
+import { useRole } from '@/lib/auth/role-context';
+import { canRoleAccessPath } from '@/lib/auth/route-permissions';
 import {
   LayoutDashboard,
   MessageSquareText,
@@ -39,6 +41,10 @@ interface LeftIconRailProps {
 export function LeftIconRail({ onOpenDrawer, isDrawerOpen }: LeftIconRailProps) {
   const pathname = usePathname();
   const { isUrdu } = useI18n();
+  const { currentRole } = useRole();
+  const isOwner = currentRole === 'owner';
+
+  const ownerOnlyPaths = ['/analytics', '/attendance-report', '/attendance-report/users'];
 
   // Clean categorized sections for the rail:
   // 1. Separate Inquiries and Jobs (Orders)
@@ -90,6 +96,13 @@ export function LeftIconRail({ onOpenDrawer, isDrawerOpen }: LeftIconRailProps) 
     },
   ];
 
+  const visibleSections = railSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((i) => canRoleAccessPath(currentRole, i.href)),
+    }))
+    .filter((sec) => sec.items.length > 0);
+
   return (
     <aside className="w-[72px] sm:w-20 bg-white dark:bg-surface border-r border-slate-200/80 dark:border-slate-800 flex flex-col items-center h-full shrink-0 z-30 select-none shadow-xs overflow-hidden">
       
@@ -111,7 +124,7 @@ export function LeftIconRail({ onOpenDrawer, isDrawerOpen }: LeftIconRailProps) 
 
       {/* Scrollable Rail Area: Smooth scrolling with all sections and stations accessible */}
       <div className="flex-1 w-full overflow-y-auto overflow-x-hidden py-3 px-2 flex flex-col items-center gap-4 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
-        {railSections.map((sec, secIdx) => (
+        {visibleSections.map((sec, secIdx) => (
           <div key={sec.group} className="w-full flex flex-col items-center gap-2">
             {secIdx > 0 && (
               <div className="w-8 h-[1px] bg-slate-200/80 dark:bg-slate-800 my-0.5" />
