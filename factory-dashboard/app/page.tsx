@@ -14,6 +14,16 @@ import { OwnerBottlenecksTab } from '@/components/owner/OwnerBottlenecksTab';
 import { OwnerMasterJobsTab } from '@/components/owner/OwnerMasterJobsTab';
 import { OwnerCloseRequestsTab } from '@/components/owner/OwnerCloseRequestsTab';
 import { CoordinatorDashboardView } from '@/components/coordinator/CoordinatorDashboardView';
+import { DesignerDashboardView } from '@/components/design/DesignerDashboardView';
+import { UnderTheWorksCard } from '@/components/auth/UnderTheWorksCard';
+import AccountsPage from '@/app/accounts/page';
+import JobsPage from '@/app/jobs/page';
+import QcStationPage from '@/app/stations/qc/page';
+import StorePage from '@/app/store/page';
+import CuttingStationPage from '@/app/stations/cutting/page';
+import PrintingStationPage from '@/app/stations/printing/page';
+import HeatTransferStationPage from '@/app/stations/heat-transfer/page';
+import StitchingStationPage from '@/app/stations/stitching/page';
 import { RealJob, getJobCurrentStage } from '@/lib/supabase/data';
 import {
   OwnerAlertItem,
@@ -32,11 +42,20 @@ import {
 } from 'lucide-react';
 
 export default function RoleDashboardHomeRouter() {
-  const { currentRole } = useRole();
+  const { currentRole, currentUser } = useRole();
+  const role = String(currentRole || '').toLowerCase();
 
-  if (currentRole === 'hamza') {
-    return <CoordinatorDashboardView />;
-  }
+  if (role === 'hamza') return <CoordinatorDashboardView />;
+  if (role === 'usman') return <DesignerDashboardView />;
+  if (role === 'umair') return <AccountsPage />;
+  if (role === 'mubasher') return <JobsPage />;
+  if (role === 'ashfaq') return <QcStationPage />;
+  if (role === 'aamir' || role === 'store') return <StorePage />;
+  if (role === 'cutter') return <CuttingStationPage />;
+  if (role === 'printer') return <PrintingStationPage />;
+  if (role === 'heatpress' || role === 'heat_transfer') return <HeatTransferStationPage />;
+  if (role === 'supervisor') return <StitchingStationPage />;
+  if (role === 'viewer') return <UnderTheWorksCard roleLabel={currentUser?.title} />;
 
   return <OwnerExecutiveDashboard />;
 }
