@@ -5,20 +5,45 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import {
+  Bookmark,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   FileSpreadsheet,
+  FolderOpen,
   Loader2,
   Plus,
   Ruler,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SizeChartModal } from '@/components/contact/SizeChartModal';
-import type { CatalogDesign, OrderRosterEntry } from '@/types';
+import type {
+  CatalogDesign,
+  CustomizationSchema,
+  DesignDraft,
+  OrderRosterEntry,
+} from '@/types';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'] as const;
+
+const DEFAULT_SCHEMA: CustomizationSchema = {
+  logoSlots: ['Club / Company Logo', 'Sponsor Logo', 'Right Sleeve', 'Left Sleeve'],
+  enableNameStyle: true,
+  enableNumberStyle: true,
+  enableTeamName: true,
+  allowedFonts: ['Athletic Block', 'Slam Dunk', 'Varsity', 'Modern Sans'],
+  allowedTextColors: [
+    { name: 'White', hex: '#FFFFFF' },
+    { name: 'Black', hex: '#111827' },
+    { name: 'Gold', hex: '#F59E0B' },
+    { name: 'Royal Blue', hex: '#1E40AF' },
+    { name: 'Crimson', hex: '#DC2626' },
+  ],
+};
 
 interface DesignOrderConfiguratorProps {
   design: CatalogDesign;
@@ -38,6 +63,19 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   const searchParams = useSearchParams();
   const autoSubmitTriggered = useRef(false);
 
+  const schema: CustomizationSchema = useMemo(
+    () => ({
+      ...DEFAULT_SCHEMA,
+      ...(design.customization_schema || {}),
+    }),
+    [design.customization_schema]
+  );
+
+  const collarOptions = useMemo(
+    () => (Array.isArray(design.collar_options) ? design.collar_options : []),
+    [design.collar_options]
+  );
+
   const sortedTiers = useMemo(
     () => [...(design.tiers || [])].sort((a, b) => a.min_qty - b.min_qty),
     [design.tiers]
@@ -48,13 +86,58 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     return list.find((f) => f.is_default) || list[0] || null;
   }, [design.fabrics]);
 
+  // Gallery slider state
+  const galleryImages = useMemo(() => {
+    const urls = [design.front_image_url];
+    if (design.back_image_url && !urls.includes(design.back_image_url)) {
+      urls.push(design.back_image_url);
+    }
+    for (const u of design.detail_image_urls || []) {
+      if (u && !urls.includes(u)) urls.push(u);
+    }
+    return urls;
+  }, [design]);
+
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [overridePreviewUrl, setOverridePreviewUrl] = useState<string | null>(null);
+  const activeImage = overridePreviewUrl || galleryImages[activeImageIndex] || design.front_image_url;
+
+  // Selections
   const [selectedColorwayId, setSelectedColorwayId] = useState<string>(
     design.colorways?.[0]?.id || ''
   );
   const [selectedFabricId, setSelectedFabricId] = useState<string>(
     defaultFabric?.fabric_id || ''
   );
-  const [activeImage, setActiveImage] = useState<string>(design.front_image_url);
+  const [selectedCollarName, setSelectedCollarName] = useState<string>(
+    collarOptions[0]?.name || ''
+  );
+
+  // Logos per slot
+  const [slotLogos, setSlotLogos] = useState<Record<string, { url: string; name: string }>>({});
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
+
+  // Name / Number / Team Name personalization
+  const defaultFont = schema.allowedFonts[0] || 'Athletic Block';
+  const defaultTextColor = schema.allowedTextColors[0]?.name || 'White';
+  const [nameStyle, setNameStyle] = useState({
+    style: 'Straight',
+    font: defaultFont,
+    color: defaultTextColor,
+    position: 'Upper Back',
+  });
+  const [numberStyle, setNumberStyle] = useState({
+    style: 'Back Only',
+    font: defaultFont,
+    color: defaultTextColor,
+    position: 'Center Back',
+  });
+  const [teamName, setTeamName] = useState({
+    text: '',
+    font: defaultFont,
+    color: defaultTextColor,
+    position: 'Center Chest',
+  });
 
   // Unified Size & Roster State
   const [inputMode, setInputMode] = useState<'sizes' | 'roster'>('sizes');
@@ -69,10 +152,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   });
   const [rosterEntries, setRosterEntries] = useState<OrderRosterEntry[]>([]);
 
-  // Customization & Shipping
-  const [logoUrl, setLogoUrl] = useState<string>('');
-  const [logoName, setLogoName] = useState<string>('');
-  const [uploadingLogo, setUploadingLogo] = useState(false);
+  // Notes & Shipping
   const [customizationNotes, setCustomizationNotes] = useState('');
   const [shipping, setShipping] = useState({
     fullName: '',
@@ -86,6 +166,13 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     country: '',
   });
 
+  // Saved Drafts Drawer
+  const [savedDrafts, setSavedDrafts] = useState<DesignDraft[]>([]);
+  const [draftsModalOpen, setDraftsModalOpen] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSavedNotice, setDraftSavedNotice] = useState(false);
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -94,17 +181,6 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
 
   const draftKey = `hr_catalog_draft_${design.slug}`;
 
-  // Gallery images
-  const galleryImages = useMemo(() => {
-    const urls = [design.front_image_url];
-    if (design.back_image_url) urls.push(design.back_image_url);
-    for (const u of design.detail_image_urls || []) {
-      if (u && !urls.includes(u)) urls.push(u);
-    }
-    return urls;
-  }, [design]);
-
-  // Derived size breakdown (roster overrides size inputs cleanly)
   const effectiveSizes = useMemo(() => {
     if (inputMode === 'roster' && rosterEntries.length > 0) {
       const counts: Record<string, number> = {};
@@ -127,6 +203,11 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     [design.fabrics, selectedFabricId, defaultFabric]
   );
 
+  const activeCollar = useMemo(
+    () => collarOptions.find((c) => c.name === selectedCollarName) || collarOptions[0] || null,
+    [collarOptions, selectedCollarName]
+  );
+
   const isSampleOrder = totalQty > 0 && totalQty < design.moq;
 
   const activeTier = useMemo(() => {
@@ -141,98 +222,178 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   }, [sortedTiers, totalQty]);
 
   const unitPrice = useMemo(() => {
-    const delta = Number(activeFabricLink?.price_delta || 0);
+    const fabDelta = Number(activeFabricLink?.price_delta || 0);
+    const colDelta = Number(activeCollar?.price_delta || 0);
     const base =
       isSampleOrder && design.sample_price !== null && design.sample_price !== undefined
         ? Number(design.sample_price)
         : Number(activeTier?.unit_price || 0);
-    return Math.max(0, Number((base + delta).toFixed(2)));
-  }, [activeFabricLink, isSampleOrder, design.sample_price, activeTier]);
+    return Math.max(0, Number((base + fabDelta + colDelta).toFixed(2)));
+  }, [activeFabricLink, activeCollar, isSampleOrder, design.sample_price, activeTier]);
 
   const itemsTotal = useMemo(() => Number((unitPrice * totalQty).toFixed(2)), [unitPrice, totalQty]);
 
-  // Persist draft in localStorage
-  const saveDraft = useCallback(
-    (pendingAutoSubmit = false) => {
-      try {
-        localStorage.setItem(
-          draftKey,
-          JSON.stringify({
-            selectedColorwayId,
-            selectedFabricId,
-            inputMode,
-            sizeQuantities,
-            rosterEntries,
-            logoUrl,
-            logoName,
-            customizationNotes,
-            shipping,
-            pendingAutoSubmit,
-          })
-        );
-      } catch {
-        // ignore storage errors
-      }
-    },
-    [
-      draftKey,
+  const buildSnapshot = useCallback(
+    () => ({
       selectedColorwayId,
       selectedFabricId,
+      selectedCollarName,
+      slotLogos,
+      nameStyle,
+      numberStyle,
+      teamName,
       inputMode,
       sizeQuantities,
       rosterEntries,
-      logoUrl,
-      logoName,
+      customizationNotes,
+      shipping,
+    }),
+    [
+      selectedColorwayId,
+      selectedFabricId,
+      selectedCollarName,
+      slotLogos,
+      nameStyle,
+      numberStyle,
+      teamName,
+      inputMode,
+      sizeQuantities,
+      rosterEntries,
       customizationNotes,
       shipping,
     ]
   );
 
+  const applySnapshot = useCallback((saved: Record<string, any>) => {
+    if (saved.selectedColorwayId) setSelectedColorwayId(saved.selectedColorwayId);
+    if (saved.selectedFabricId) setSelectedFabricId(saved.selectedFabricId);
+    if (saved.selectedCollarName) setSelectedCollarName(saved.selectedCollarName);
+    if (saved.slotLogos) setSlotLogos(saved.slotLogos);
+    if (saved.nameStyle) setNameStyle(saved.nameStyle);
+    if (saved.numberStyle) setNumberStyle(saved.numberStyle);
+    if (saved.teamName) setTeamName(saved.teamName);
+    if (saved.inputMode) setInputMode(saved.inputMode);
+    if (saved.sizeQuantities) setSizeQuantities(saved.sizeQuantities);
+    if (saved.rosterEntries) setRosterEntries(saved.rosterEntries);
+    if (saved.customizationNotes !== undefined) setCustomizationNotes(saved.customizationNotes);
+    if (saved.shipping) setShipping(saved.shipping);
+  }, []);
+
+  // Load saved drafts from Supabase (for both guest cookie & logged-in user)
+  const fetchSavedDrafts = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/drafts?designId=${encodeURIComponent(design.id)}`);
+      if (!res.ok) return;
+      const json = await res.json();
+      setSavedDrafts(json.drafts || []);
+    } catch {
+      // ignore
+    }
+  }, [design.id]);
+
+  useEffect(() => {
+    fetchSavedDrafts();
+  }, [fetchSavedDrafts]);
+
+  // Save draft to localStorage continuously
+  const saveLocalDraft = useCallback(
+    (pendingAutoSubmit = false) => {
+      try {
+        localStorage.setItem(
+          draftKey,
+          JSON.stringify({ ...buildSnapshot(), pendingAutoSubmit })
+        );
+      } catch {
+        // ignore
+      }
+    },
+    [draftKey, buildSnapshot]
+  );
+
   useEffect(() => {
     if (!confirmation) {
-      saveDraft(false);
+      saveLocalDraft(false);
     }
-  }, [saveDraft, confirmation]);
+  }, [saveLocalDraft, confirmation]);
+
+  const handleSaveServerDraft = async () => {
+    setSavingDraft(true);
+    setErrorMsg(null);
+    try {
+      const cwName = design.colorways?.find((c) => c.id === selectedColorwayId)?.name || 'Custom';
+      const res = await fetch('/api/drafts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draftId: activeDraftId,
+          designId: design.id,
+          designSlug: design.slug,
+          title: `${design.title} — ${cwName} (${totalQty} pcs)`,
+          draftData: buildSnapshot(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not save draft');
+      if (json.draft?.id) setActiveDraftId(json.draft.id);
+      setDraftSavedNotice(true);
+      setTimeout(() => setDraftSavedNotice(false), 3000);
+      await fetchSavedDrafts();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save draft');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleDeleteDraft = async (id: string) => {
+    await fetch(`/api/drafts/${id}`, { method: 'DELETE' });
+    if (activeDraftId === id) setActiveDraftId(null);
+    await fetchSavedDrafts();
+  };
 
   const submitOrderRequest = useCallback(
-    async (overridePayload?: {
-      colorwayId: string;
-      fabricId: string;
-      sizeBreakdown: Record<string, number>;
-      roster: OrderRosterEntry[];
-      logo: string;
-      notes: string;
-      ship: typeof shipping;
-    }) => {
+    async (override?: Record<string, any>) => {
       setSubmitting(true);
       setErrorMsg(null);
       try {
-        const payload = overridePayload
-          ? {
-              designId: design.id,
-              colorwayId: overridePayload.colorwayId || null,
-              fabricId: overridePayload.fabricId || null,
-              sizeBreakdown: overridePayload.sizeBreakdown,
-              rosterEntries: overridePayload.roster,
-              logoUrl: overridePayload.logo || null,
-              customizationNotes: overridePayload.notes || null,
-              shippingAddress: overridePayload.ship,
-            }
-          : {
-              designId: design.id,
-              colorwayId: selectedColorwayId || null,
-              fabricId: selectedFabricId || null,
-              sizeBreakdown: effectiveSizes,
-              rosterEntries: inputMode === 'roster' ? rosterEntries : [],
-              logoUrl: logoUrl || null,
-              customizationNotes: customizationNotes || null,
-              shippingAddress: shipping,
-            };
+        const snap = override || buildSnapshot();
+        const roster = snap.inputMode === 'roster' ? snap.rosterEntries || [] : [];
+        const sizeMap: Record<string, number> = {};
+        if (roster.length > 0) {
+          for (const r of roster) {
+            const s = String(r.size || 'M').toUpperCase();
+            sizeMap[s] = (sizeMap[s] || 0) + 1;
+          }
+        } else {
+          Object.assign(sizeMap, snap.sizeQuantities || {});
+        }
+
+        const primaryLogo = Object.values(snap.slotLogos || {})[0] as
+          | { url: string; name: string }
+          | undefined;
+
+        const customizationDetails = {
+          logos: snap.slotLogos || {},
+          nameStyle: schema.enableNameStyle ? snap.nameStyle : null,
+          numberStyle: schema.enableNumberStyle ? snap.numberStyle : null,
+          teamName: schema.enableTeamName ? snap.teamName : null,
+        };
 
         const res = await fetch('/api/orders/catalog', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            designId: design.id,
+            colorwayId: snap.selectedColorwayId || null,
+            fabricId: snap.selectedFabricId || null,
+            collarName: snap.selectedCollarName || null,
+            sizeBreakdown: sizeMap,
+            rosterEntries: roster,
+            logoUrl: primaryLogo?.url || null,
+            customizationDetails,
+            customizationNotes: snap.customizationNotes || null,
+            shippingAddress: snap.shipping,
+          }),
         });
         const json = await res.json();
         if (!res.ok) {
@@ -240,13 +401,17 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
         }
 
         localStorage.removeItem(draftKey);
+        if (activeDraftId) {
+          fetch(`/api/drafts/${activeDraftId}`, { method: 'DELETE' }).catch(() => {});
+        }
+
         setConfirmation({
           orderId: json.orderId,
           orderNumber: json.orderNumber,
           orderType: json.orderType,
           unitPrice: json.unitPrice,
           itemsTotal: json.itemsTotal,
-          quantity: Object.values(payload.sizeBreakdown).reduce((a, b) => a + b, 0),
+          quantity: Object.values(sizeMap).reduce((a, b) => a + b, 0),
         });
       } catch (err: unknown) {
         setErrorMsg(err instanceof Error ? err.message : 'Submission failed');
@@ -254,35 +419,16 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
         setSubmitting(false);
       }
     },
-    [
-      design.id,
-      selectedColorwayId,
-      selectedFabricId,
-      effectiveSizes,
-      inputMode,
-      rosterEntries,
-      logoUrl,
-      customizationNotes,
-      shipping,
-      draftKey,
-    ]
+    [design.id, buildSnapshot, schema, draftKey, activeDraftId]
   );
 
-  // Restore draft on mount & auto-submit after login return
+  // Restore local draft on mount & auto-submit after login return
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
       if (!raw) return;
       const saved = JSON.parse(raw);
-      if (saved.selectedColorwayId) setSelectedColorwayId(saved.selectedColorwayId);
-      if (saved.selectedFabricId) setSelectedFabricId(saved.selectedFabricId);
-      if (saved.inputMode) setInputMode(saved.inputMode);
-      if (saved.sizeQuantities) setSizeQuantities(saved.sizeQuantities);
-      if (saved.rosterEntries) setRosterEntries(saved.rosterEntries);
-      if (saved.logoUrl) setLogoUrl(saved.logoUrl);
-      if (saved.logoName) setLogoName(saved.logoName);
-      if (saved.customizationNotes) setCustomizationNotes(saved.customizationNotes);
-      if (saved.shipping) setShipping(saved.shipping);
+      applySnapshot(saved);
 
       const shouldAuto =
         searchParams.get('autosubmit') === '1' &&
@@ -294,35 +440,17 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
         const supabase = createClient();
         supabase.auth.getUser().then(({ data }) => {
           if (data.user && !data.user.is_anonymous) {
-            const roster = saved.inputMode === 'roster' ? saved.rosterEntries || [] : [];
-            const sizeMap: Record<string, number> = {};
-            if (roster.length > 0) {
-              for (const r of roster) {
-                const s = String(r.size || 'M').toUpperCase();
-                sizeMap[s] = (sizeMap[s] || 0) + 1;
-              }
-            } else {
-              Object.assign(sizeMap, saved.sizeQuantities || {});
-            }
-            submitOrderRequest({
-              colorwayId: saved.selectedColorwayId || '',
-              fabricId: saved.selectedFabricId || '',
-              sizeBreakdown: sizeMap,
-              roster,
-              logo: saved.logoUrl || '',
-              notes: saved.customizationNotes || '',
-              ship: saved.shipping,
-            });
+            submitOrderRequest(saved);
           }
         });
       }
     } catch {
-      // ignore parse errors
+      // ignore
     }
-  }, [draftKey, searchParams, submitOrderRequest]);
+  }, [draftKey, searchParams, applySnapshot, submitOrderRequest]);
 
-  const handleLogoUpload = async (file: File) => {
-    setUploadingLogo(true);
+  const handleSlotLogoUpload = async (slotName: string, file: File) => {
+    setUploadingSlot(slotName);
     setErrorMsg(null);
     try {
       const signRes = await fetch('/api/uploads/sign', {
@@ -344,12 +472,14 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
       });
       if (!putRes.ok) throw new Error('Upload to storage failed');
 
-      setLogoUrl(signJson.fileUrl);
-      setLogoName(file.name);
+      setSlotLogos((prev) => ({
+        ...prev,
+        [slotName]: { url: signJson.fileUrl, name: file.name },
+      }));
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Logo upload failed');
     } finally {
-      setUploadingLogo(false);
+      setUploadingSlot(null);
     }
   };
 
@@ -395,7 +525,18 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
     } = await supabase.auth.getUser();
 
     if (!user || user.is_anonymous) {
-      saveDraft(true);
+      saveLocalDraft(true);
+      await fetch('/api/drafts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draftId: activeDraftId,
+          designId: design.id,
+          designSlug: design.slug,
+          title: `${design.title} (${totalQty} pcs)`,
+          draftData: buildSnapshot(),
+        }),
+      }).catch(() => {});
       const nextUrl = `/apparel/design/${design.slug}?autosubmit=1`;
       router.push(`/login?next=${encodeURIComponent(nextUrl)}`);
       return;
@@ -472,16 +613,65 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 bg-white">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 bg-white">
+      {/* Top Draft Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-[#E5E7EB]">
+        <div className="text-xs text-[#6E6E73]">
+          SKU: <span className="text-[#1D1D1F] font-medium">{design.sku}</span> • Production:{' '}
+          {design.lead_time_min_days}–{design.lead_time_max_days} business days
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleSaveServerDraft}
+            disabled={savingDraft}
+            className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-xs font-medium text-[#1D1D1F] hover:border-[#1D1D1F] inline-flex items-center gap-1.5 transition"
+          >
+            {savingDraft ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bookmark className="w-3.5 h-3.5" />}
+            {draftSavedNotice ? 'Draft Saved' : 'Save Draft'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDraftsModalOpen(true)}
+            className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-xs font-medium text-[#1D1D1F] hover:border-[#1D1D1F] inline-flex items-center gap-1.5 transition"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            View Saved Designs ({savedDrafts.length})
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-        {/* Left: 2D Artwork Viewer & Colorways */}
+        {/* Left: 2D Slider Viewer & Colorways */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="aspect-[4/3] w-full rounded-2xl bg-[#F5F5F7] border border-[#E5E7EB] flex items-center justify-center p-8 overflow-hidden">
-            <img
-              src={activeImage}
-              alt={design.title}
-              className="w-full h-full object-contain"
-            />
+          <div className="relative aspect-[4/3] w-full rounded-2xl bg-[#F5F5F7] border border-[#E5E7EB] flex items-center justify-center p-8 overflow-hidden">
+            <img src={activeImage} alt={design.title} className="w-full h-full object-contain" />
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverridePreviewUrl(null);
+                    setActiveImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+                  }}
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 border border-[#E5E7EB] flex items-center justify-center text-[#1D1D1F] hover:bg-white transition"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverridePreviewUrl(null);
+                    setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
+                  }}
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 border border-[#E5E7EB] flex items-center justify-center text-[#1D1D1F] hover:bg-white transition"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
 
           {galleryImages.length > 1 && (
@@ -490,9 +680,14 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setActiveImage(img)}
+                  onClick={() => {
+                    setOverridePreviewUrl(null);
+                    setActiveImageIndex(idx);
+                  }}
                   className={`w-20 h-20 rounded-xl bg-[#F5F5F7] border p-2 shrink-0 transition ${
-                    activeImage === img ? 'border-[#1D1D1F]' : 'border-[#E5E7EB] hover:border-[#6E6E73]'
+                    !overridePreviewUrl && activeImageIndex === idx
+                      ? 'border-[#1D1D1F]'
+                      : 'border-[#E5E7EB] hover:border-[#6E6E73]'
                   }`}
                 >
                   <img src={img} alt={`View ${idx + 1}`} className="w-full h-full object-contain" />
@@ -519,7 +714,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                       type="button"
                       onClick={() => {
                         setSelectedColorwayId(cw.id);
-                        if (cw.preview_image_url) setActiveImage(cw.preview_image_url);
+                        setOverridePreviewUrl(cw.preview_image_url || null);
                       }}
                       className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition ${
                         selected
@@ -543,12 +738,6 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
         {/* Right: Configuration & Order Request Form */}
         <form onSubmit={handleFormSubmit} className="lg:col-span-6 space-y-7">
           <div className="space-y-2 border-b border-[#E5E7EB] pb-5">
-            <div className="flex items-center justify-between text-xs text-[#6E6E73]">
-              <span>SKU: {design.sku}</span>
-              <span>
-                Production: {design.lead_time_min_days}–{design.lead_time_max_days} business days
-              </span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F]">
               {design.title}
             </h1>
@@ -566,16 +755,12 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
               <div className="grid grid-cols-3 gap-2">
                 {sortedTiers.map((tier) => {
                   const isCurrent = activeTier?.id === tier.id && !isSampleOrder;
-                  const label = tier.max_qty
-                    ? `${tier.min_qty}–${tier.max_qty}`
-                    : `${tier.min_qty}+`;
+                  const label = tier.max_qty ? `${tier.min_qty}–${tier.max_qty}` : `${tier.min_qty}+`;
                   return (
                     <div
                       key={tier.id}
                       className={`p-3 rounded-xl border text-center transition ${
-                        isCurrent
-                          ? 'border-[#1D1D1F] bg-[#F5F5F7]'
-                          : 'border-[#E5E7EB] bg-white'
+                        isCurrent ? 'border-[#1D1D1F] bg-[#F5F5F7]' : 'border-[#E5E7EB] bg-white'
                       }`}
                     >
                       <div className="text-xs text-[#6E6E73]">{label} pcs</div>
@@ -583,6 +768,35 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                         ${Number(tier.unit_price).toFixed(2)}
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Collar Types */}
+          {collarOptions.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
+                Collar Type
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {collarOptions.map((c) => {
+                  const selected = c.name === selectedCollarName;
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => setSelectedCollarName(c.name)}
+                      className={`px-3.5 py-2 rounded-lg border text-xs font-medium transition ${
+                        selected
+                          ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
+                          : 'border-[#E5E7EB] bg-white text-[#1D1D1F] hover:border-[#1D1D1F]'
+                      }`}
+                    >
+                      {c.name}
+                      {Number(c.price_delta) > 0 ? ` (+$${Number(c.price_delta).toFixed(2)})` : ''}
+                    </button>
                   );
                 })}
               </div>
@@ -609,9 +823,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                           : 'border-[#E5E7EB] bg-white hover:border-[#6E6E73]'
                       }`}
                     >
-                      <div className="text-sm font-medium text-[#1D1D1F]">
-                        {link.fabric?.name}
-                      </div>
+                      <div className="text-sm font-medium text-[#1D1D1F]">{link.fabric?.name}</div>
                       <div className="text-xs text-[#6E6E73] mt-0.5 flex items-center justify-between">
                         <span>{link.fabric?.gsm ? `${link.fabric.gsm} GSM` : 'Standard weight'}</span>
                         {Number(link.price_delta) !== 0 && (
@@ -625,6 +837,205 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* Multi-Slot Logos */}
+          {design.allow_logo_upload && schema.logoSlots.length > 0 && (
+            <div className="space-y-3 border-t border-[#E5E7EB] pt-5">
+              <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
+                Logos & Artwork (Optional)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {schema.logoSlots.map((slot) => {
+                  const uploaded = slotLogos[slot];
+                  const isUp = uploadingSlot === slot;
+                  return (
+                    <div
+                      key={slot}
+                      className="p-3 rounded-xl border border-[#E5E7EB] bg-[#F5F5F7]/60 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-[#1D1D1F] truncate">{slot}</div>
+                        <div className="text-[11px] text-[#6E6E73] truncate">
+                          {uploaded ? uploaded.name : 'No file selected'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <label className="px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[11px] font-medium text-[#1D1D1F] cursor-pointer hover:border-[#1D1D1F] inline-flex items-center gap-1">
+                          {isUp ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                          {uploaded ? 'Replace' : 'Upload'}
+                          <input
+                            type="file"
+                            accept="image/*,.pdf"
+                            className="hidden"
+                            onChange={(e) =>
+                              e.target.files?.[0] && handleSlotLogoUpload(slot, e.target.files[0])
+                            }
+                          />
+                        </label>
+                        {uploaded && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSlotLogos((prev) => {
+                                const next = { ...prev };
+                                delete next[slot];
+                                return next;
+                              })
+                            }
+                            className="p-1 text-[#6E6E73] hover:text-[#1D1D1F]"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Name, Number & Team Name Personalization */}
+          {(schema.enableNameStyle || schema.enableNumberStyle || schema.enableTeamName) && (
+            <div className="space-y-4 border-t border-[#E5E7EB] pt-5">
+              <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
+                Name, Number & Team Personalization
+              </div>
+
+              {schema.enableNameStyle && (
+                <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white space-y-3">
+                  <div className="text-xs font-semibold text-[#1D1D1F]">Name Style</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <select
+                      value={nameStyle.style}
+                      onChange={(e) => setNameStyle({ ...nameStyle, style: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      <option value="None">None</option>
+                      <option value="Straight">Straight</option>
+                      <option value="Arched">Arched</option>
+                    </select>
+                    <select
+                      value={nameStyle.font}
+                      onChange={(e) => setNameStyle({ ...nameStyle, font: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedFonts.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={nameStyle.color}
+                      onChange={(e) => setNameStyle({ ...nameStyle, color: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedTextColors.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={nameStyle.position}
+                      onChange={(e) => setNameStyle({ ...nameStyle, position: e.target.value })}
+                      placeholder="Position (e.g. Upper Back)"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {schema.enableNumberStyle && (
+                <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white space-y-3">
+                  <div className="text-xs font-semibold text-[#1D1D1F]">Number Style</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <select
+                      value={numberStyle.style}
+                      onChange={(e) => setNumberStyle({ ...numberStyle, style: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      <option value="None">None</option>
+                      <option value="Back Only">Back Only</option>
+                      <option value="Front & Back">Front & Back</option>
+                      <option value="Shorts + Back">Shorts + Back</option>
+                    </select>
+                    <select
+                      value={numberStyle.font}
+                      onChange={(e) => setNumberStyle({ ...numberStyle, font: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedFonts.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={numberStyle.color}
+                      onChange={(e) => setNumberStyle({ ...numberStyle, color: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedTextColors.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={numberStyle.position}
+                      onChange={(e) => setNumberStyle({ ...numberStyle, position: e.target.value })}
+                      placeholder="Position (e.g. Center Back)"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {schema.enableTeamName && (
+                <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white space-y-3">
+                  <div className="text-xs font-semibold text-[#1D1D1F]">Team Name</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <input
+                      value={teamName.text}
+                      onChange={(e) => setTeamName({ ...teamName, text: e.target.value })}
+                      placeholder="Team name text"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB]"
+                    />
+                    <select
+                      value={teamName.font}
+                      onChange={(e) => setTeamName({ ...teamName, font: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedFonts.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={teamName.color}
+                      onChange={(e) => setTeamName({ ...teamName, color: e.target.value })}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white"
+                    >
+                      {schema.allowedTextColors.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={teamName.position}
+                      onChange={(e) => setTeamName({ ...teamName, position: e.target.value })}
+                      placeholder="Position (e.g. Center Chest)"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#E5E7EB]"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -784,45 +1195,17 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
             )}
           </div>
 
-          {/* Logo Upload & Notes */}
-          {design.allow_logo_upload && (
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-5">
+          {/* Additional Notes */}
+          {design.allow_color_custom && (
+            <div className="space-y-2 border-t border-[#E5E7EB] pt-5">
               <div className="text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
-                Logo & Customization Notes (Optional)
-              </div>
-              <div className="flex items-center gap-3">
-                <label className="px-3.5 py-2 rounded-lg border border-[#E5E7EB] text-xs font-medium text-[#1D1D1F] cursor-pointer hover:border-[#1D1D1F] inline-flex items-center gap-2">
-                  {uploadingLogo ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="w-3.5 h-3.5" />
-                  )}
-                  {logoName ? `Uploaded: ${logoName}` : 'Upload Team Logo / Artwork'}
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    className="hidden"
-                    onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])}
-                  />
-                </label>
-                {logoUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLogoUrl('');
-                      setLogoName('');
-                    }}
-                    className="text-xs text-[#6E6E73] hover:text-[#1D1D1F]"
-                  >
-                    Remove
-                  </button>
-                )}
+                Additional Notes (Optional)
               </div>
               <textarea
                 rows={2}
                 value={customizationNotes}
                 onChange={(e) => setCustomizationNotes(e.target.value)}
-                placeholder="Logo placement (e.g. left chest), custom color notes, or collar preference..."
+                placeholder="Any special stitching, packaging, or colorway notes..."
                 className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E5E7EB] text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
               />
             </div>
@@ -890,9 +1273,7 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
               <span className="text-[#6E6E73]">
                 {totalQty} pieces × ${unitPrice.toFixed(2)}
               </span>
-              <span className="font-semibold text-[#1D1D1F]">
-                ${itemsTotal.toFixed(2)} USD
-              </span>
+              <span className="font-semibold text-[#1D1D1F]">${itemsTotal.toFixed(2)} USD</span>
             </div>
             <p className="text-xs text-[#6E6E73]">
               Shipping and duties are quoted separately when we confirm your order.
@@ -918,6 +1299,68 @@ export function DesignOrderConfigurator({ design }: DesignOrderConfiguratorProps
           </div>
         </form>
       </div>
+
+      {/* Saved Drafts Modal */}
+      {draftsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] w-full max-w-lg max-h-[80vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <h2 className="text-base font-semibold text-[#1D1D1F]">Saved Design Drafts</h2>
+              <button
+                type="button"
+                onClick={() => setDraftsModalOpen(false)}
+                className="p-1 text-[#6E6E73] hover:text-[#1D1D1F]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {savedDrafts.length === 0 ? (
+              <p className="text-sm text-[#6E6E73] py-6 text-center">
+                No saved drafts yet. Click &quot;Save Draft&quot; anytime to keep your progress—even if you turn off your computer.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {savedDrafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="p-3.5 rounded-xl border border-[#E5E7EB] flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-[#1D1D1F] truncate">
+                        {draft.title}
+                      </div>
+                      <div className="text-xs text-[#6E6E73]">
+                        Saved {new Date(draft.updated_at).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applySnapshot(draft.draft_data);
+                          setActiveDraftId(draft.id);
+                          setDraftsModalOpen(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#1D1D1F] text-white text-xs font-medium"
+                      >
+                        Load
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(draft.id)}
+                        className="p-1.5 text-[#6E6E73] hover:text-[#1D1D1F]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <SizeChartModal isOpen={sizeChartOpen} onClose={() => setSizeChartOpen(false)} />
     </div>

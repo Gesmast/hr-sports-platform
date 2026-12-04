@@ -63,6 +63,8 @@ export async function PATCH(
       'allow_logo_upload',
       'allow_roster_input',
       'allow_color_custom',
+      'collar_options',
+      'customization_schema',
       'status',
       'sort_order',
     ];

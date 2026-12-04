@@ -16,9 +16,11 @@ const CatalogOrderSchema = z.object({
   designId: z.string().uuid(),
   colorwayId: z.string().uuid().optional().nullable(),
   fabricId: z.string().uuid().optional().nullable(),
+  collarName: z.string().max(120).optional().nullable(),
   sizeBreakdown: z.record(z.string(), z.number().int().min(0)),
   rosterEntries: z.array(RosterRowSchema).optional().default([]),
   logoUrl: z.string().optional().nullable(),
+  customizationDetails: z.record(z.string(), z.unknown()).optional().default({}),
   customizationNotes: z.string().max(2000).optional().nullable(),
   shippingAddress: z.object({
     fullName: z.string().min(2),
@@ -145,6 +147,12 @@ export async function POST(req: NextRequest) {
       null;
 
     const fabricDelta = Number(fabricLink?.price_delta || 0);
+    const collarOptions = Array.isArray(design.collar_options) ? design.collar_options : [];
+    const matchedCollar = input.collarName
+      ? collarOptions.find((c: any) => c.name === input.collarName)
+      : collarOptions[0] || null;
+    const collarDelta = Number(matchedCollar?.price_delta || 0);
+
     const orderType: 'bulk' | 'sample' = totalQty < Number(design.moq || 15) ? 'sample' : 'bulk';
 
     const baseUnitPrice =
@@ -152,7 +160,7 @@ export async function POST(req: NextRequest) {
         ? Number(design.sample_price)
         : resolveTierPrice(design.tiers || [], totalQty);
 
-    const unitPrice = Math.max(0, Number((baseUnitPrice + fabricDelta).toFixed(2)));
+    const unitPrice = Math.max(0, Number((baseUnitPrice + fabricDelta + collarDelta).toFixed(2)));
     const itemsTotal = Number((unitPrice * totalQty).toFixed(2));
 
     // Ensure profile exists
@@ -193,8 +201,10 @@ export async function POST(req: NextRequest) {
           design_sku: design.sku,
           colorway_name: colorway?.name || 'Standard',
           fabric_name: fabricLink?.fabric?.name || 'Standard Fabric',
+          collar_name: matchedCollar?.name || null,
           sizes: finalSizes,
           order_type: orderType,
+          customization_details: input.customizationDetails || {},
         },
       })
       .select()
@@ -218,11 +228,13 @@ export async function POST(req: NextRequest) {
         colorway_name: colorway?.name || 'Standard',
         fabric_id: fabricLink?.fabric_id || null,
         fabric_name: fabricLink?.fabric?.name || 'Standard Fabric',
+        collar_name: matchedCollar?.name || null,
         size_breakdown: finalSizes,
         quantity: totalQty,
         unit_price: unitPrice,
         line_total: itemsTotal,
         logo_url: input.logoUrl || null,
+        customization_details: input.customizationDetails || {},
         customization_notes: input.customizationNotes || null,
       })
       .select()

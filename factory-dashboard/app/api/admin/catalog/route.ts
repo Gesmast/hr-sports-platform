@@ -108,6 +108,8 @@ export async function POST(req: NextRequest) {
         allow_logo_upload: body.allow_logo_upload !== undefined ? Boolean(body.allow_logo_upload) : true,
         allow_roster_input: body.allow_roster_input !== undefined ? Boolean(body.allow_roster_input) : true,
         allow_color_custom: body.allow_color_custom !== undefined ? Boolean(body.allow_color_custom) : true,
+        collar_options: Array.isArray(body.collar_options) ? body.collar_options : [],
+        customization_schema: body.customization_schema || undefined,
         status: ['draft', 'active', 'archived'].includes(body.status) ? body.status : 'draft',
         sort_order: Number(body.sort_order || 0),
       })

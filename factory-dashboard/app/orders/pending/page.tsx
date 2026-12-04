@@ -17,11 +17,13 @@ interface PendingOrderItem {
   design_sku: string | null;
   colorway_name: string | null;
   fabric_name: string | null;
+  collar_name?: string | null;
   size_breakdown: Record<string, number>;
   quantity: number;
   unit_price: number;
   line_total: number;
   logo_url: string | null;
+  customization_details?: Record<string, any>;
   customization_notes: string | null;
   roster?: Array<{
     id: string;
@@ -187,6 +189,7 @@ export default function PendingOrdersPage() {
                       <div className="text-xs text-slate-600 dark:text-slate-400 flex flex-wrap gap-x-6 gap-y-1">
                         <span>Colorway: {item.colorway_name || 'Standard'}</span>
                         <span>Fabric: {item.fabric_name || 'Standard'}</span>
+                        {item.collar_name && <span>Collar: {item.collar_name}</span>}
                         <span>
                           Sizes:{' '}
                           {Object.entries(item.size_breakdown || {})
@@ -194,6 +197,43 @@ export default function PendingOrdersPage() {
                             .join(', ')}
                         </span>
                       </div>
+                      {item.customization_details && (
+                        <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1 pt-1">
+                          {item.customization_details.nameStyle && item.customization_details.nameStyle.style !== 'None' && (
+                            <div>
+                              Name: {item.customization_details.nameStyle.style} • {item.customization_details.nameStyle.font} • {item.customization_details.nameStyle.color} ({item.customization_details.nameStyle.position})
+                            </div>
+                          )}
+                          {item.customization_details.numberStyle && item.customization_details.numberStyle.style !== 'None' && (
+                            <div>
+                              Number: {item.customization_details.numberStyle.style} • {item.customization_details.numberStyle.font} • {item.customization_details.numberStyle.color} ({item.customization_details.numberStyle.position})
+                            </div>
+                          )}
+                          {item.customization_details.teamName?.text && (
+                            <div>
+                              Team Name: &quot;{item.customization_details.teamName.text}&quot; • {item.customization_details.teamName.font} • {item.customization_details.teamName.color} ({item.customization_details.teamName.position})
+                            </div>
+                          )}
+                          {item.customization_details.logos &&
+                            Object.keys(item.customization_details.logos).length > 0 && (
+                              <div className="flex flex-wrap gap-3">
+                                {Object.entries(item.customization_details.logos).map(
+                                  ([slot, fileObj]: [string, any]) => (
+                                    <a
+                                      key={slot}
+                                      href={fileObj.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                                    >
+                                      {slot}: {fileObj.name} <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  )
+                                )}
+                              </div>
+                            )}
+                        </div>
+                      )}
                       {item.customization_notes && (
                         <p className="text-xs text-slate-600 dark:text-slate-300">
                           Notes: {item.customization_notes}

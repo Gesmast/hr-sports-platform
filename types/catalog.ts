@@ -59,6 +59,35 @@ export interface DesignFabricLink {
   fabric?: FabricOption;
 }
 
+export interface CollarOption {
+  name: string;
+  price_delta: number;
+}
+
+export interface TextColorOption {
+  name: string;
+  hex: string;
+}
+
+export interface CustomizationSchema {
+  logoSlots: string[];
+  enableNameStyle: boolean;
+  enableNumberStyle: boolean;
+  enableTeamName: boolean;
+  allowedFonts: string[];
+  allowedTextColors: TextColorOption[];
+}
+
+export interface DesignDraft {
+  id: string;
+  design_id: string;
+  design_slug: string;
+  title: string;
+  draft_data: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CatalogDesign {
   id: string;
   slug: string;
@@ -78,6 +107,8 @@ export interface CatalogDesign {
   allow_logo_upload: boolean;
   allow_roster_input: boolean;
   allow_color_custom: boolean;
+  collar_options?: CollarOption[];
+  customization_schema?: CustomizationSchema;
   status: CatalogDesignStatus;
   sort_order: number;
   created_at?: string;
