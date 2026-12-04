@@ -1,50 +1,65 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n/context';
+import { useRole } from '@/lib/auth/role-context';
 import {
   Layers,
   Search,
-  Filter,
   ArrowRight,
-  PlusCircle,
   Clock,
   CheckCircle2,
   AlertCircle,
   Truck,
   Loader2,
-  PackageCheck,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function MasterJobsPage() {
-  const { t, isUrdu, isRoman } = useI18n();
+  const { isUrdu, isRoman } = useI18n();
+  const { currentUser } = useRole();
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | 'urgent'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'dispatched'>('active');
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [counts, setCounts] = useState({
-    total: 0,
-    active: 0,
-    dispatched: 0,
-  });
+  const [counts, setCounts] = useState({ total: 0, active: 0, dispatched: 0 });
+  const [karachiTime, setKarachiTime] = useState('');
+
+  useEffect(() => {
+    const updateTime = () => {
+      setKarachiTime(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Karachi',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        }).format(new Date())
+      );
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const getStageDisplay = (stage: string) => {
     const stageMap: Record<string, { en: string; ur: string; roman: string; color: string }> = {
-      cutting: { en: 'Cutting Line', ur: 'کٹنگ لائن', roman: 'Cutting Line', color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' },
-      printing: { en: 'Sublimation Printing', ur: 'سبلیمیشن پرنٹنگ', roman: 'Sublimation Printing', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' },
-      heatTransfer: { en: 'Heat Transfer Press', ur: 'ہیٹ ٹرانسفر پریس', roman: 'Heat Transfer Press', color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30' },
-      stitching: { en: 'Stitching Floor', ur: 'سلائی فلور', roman: 'Stitching Floor', color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
-      quality: { en: 'QC Inspection', ur: 'کوالٹی معائنہ', roman: 'Quality Check (QC)', color: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' },
-      clipping: { en: 'Clipping & Trim', ur: 'تراش و کٹائی', roman: 'Clipping & Trim', color: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
-      press: { en: 'Press & Ironing', ur: 'پریس و استری', roman: 'Pressing aur Ironing', color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30' },
-      finishing: { en: 'Finishing Line', ur: 'فنشنگ لائن', roman: 'Finishing Line', color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
-      packing: { en: 'Packing Desk', ur: 'پیکنگ ڈیسک', roman: 'Packing Desk', color: 'bg-blue-600/10 text-blue-700 dark:text-blue-300 border-blue-600/30' },
-      dispatch: { en: 'Ready for Dispatch', ur: 'تیار برائے روانگی', roman: 'Dispatch Ready', color: 'bg-amber-600/10 text-amber-700 dark:text-amber-300 border-amber-600/30' },
-      Dispatched: { en: 'Dispatched & Complete', ur: 'روانہ شدہ و مکمل', roman: 'Dispatch Ho Chuki', color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
-      'Pending Start': { en: 'Pending Start', ur: 'شروع ہونا باقی', roman: 'Pending Start', color: 'bg-surface-elevated text-muted border-border' },
-      Complete: { en: 'Complete', ur: 'مکمل', roman: 'Mukammal', color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+      cutting: { en: 'Cutting Line', ur: 'کٹنگ لائن', roman: 'Cutting Line', color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900' },
+      printing: { en: 'Sublimation Printing', ur: 'سبلیمیشن پرنٹنگ', roman: 'Sublimation Printing', color: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900' },
+      heatTransfer: { en: 'Heat Transfer Press', ur: 'ہیٹ ٹرانسفر پریس', roman: 'Heat Transfer Press', color: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900' },
+      stitching: { en: 'Stitching Floor', ur: 'سلائی فلور', roman: 'Stitching Floor', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900' },
+      quality: { en: 'QC Inspection', ur: 'کوالٹی معائنہ', roman: 'Quality Check (QC)', color: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900' },
+      clipping: { en: 'Clipping & Trim', ur: 'تراش و کٹائی', roman: 'Clipping & Trim', color: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-900' },
+      press: { en: 'Press & Ironing', ur: 'پریس و استری', roman: 'Pressing aur Ironing', color: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900' },
+      finishing: { en: 'Finishing Line', ur: 'فنشنگ لائن', roman: 'Finishing Line', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900' },
+      packing: { en: 'Packing Desk', ur: 'پیکنگ ڈیسک', roman: 'Packing Desk', color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900' },
+      dispatch: { en: 'Ready for Dispatch', ur: 'تیار برائے روانگی', roman: 'Dispatch Ready', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900' },
+      Dispatched: { en: 'Dispatched & Complete', ur: 'روانہ شدہ و مکمل', roman: 'Dispatch Ho Chuki', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900' },
+      'Pending Start': { en: 'Pending Start', ur: 'شروع ہونا باقی', roman: 'Pending Start', color: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
+      Complete: { en: 'Complete', ur: 'مکمل', roman: 'Mukammal', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900' },
     };
 
     const found = stageMap[stage];
@@ -56,292 +71,321 @@ export default function MasterJobsPage() {
     }
     return {
       label: stage,
-      color: 'bg-surface-elevated text-ink border-border',
+      color: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     };
   };
 
-  useEffect(() => {
-    async function loadJobs() {
-      try {
-        const res = await fetch('/api/data/jobs');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.jobs && data.jobs.length > 0) {
-            setCounts({
-              total: data.totalCount || data.count || data.jobs.length,
-              active: data.activeCount || data.jobs.filter((j: any) => j.isActive).length,
-              dispatched: data.dispatchedCount || data.jobs.filter((j: any) => !j.isActive).length,
-            });
+  const loadJobs = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/data/jobs');
+      if (res.ok) {
+        const data = await res.json();
+        const list = data.jobs || [];
+        setCounts({
+          total: data.totalCount || data.count || list.length,
+          active: data.activeCount ?? list.filter((j: any) => j.isActive).length,
+          dispatched: data.dispatchedCount ?? list.filter((j: any) => !j.isActive).length,
+        });
 
-            setJobs(
-              data.jobs.map((j: any) => ({
-                id: j.id,
-                jobNo: j.job_no,
-                party: j.party || 'DIRECT CLIENT',
-                client: j.client || 'Standard Production',
-                orderDate: j.order_date || j.created_at?.slice(0, 10) || '2026-10-17',
-                deliveryDate: j.delivery_date || 'TBD',
-                priority: j.priority || 'Normal',
-                quotationStatus: j.quotation_status || 'Approved',
-                billingStatus: j.billing_status || 'Bill Pending',
-                product: j.items?.[0]?.product || 'Garment Set',
-                qty: j.totalQty || j.items?.reduce((acc: number, it: any) => acc + (Number(it.qty) || 0), 0) || 45,
-                currentStage: j.currentStage || 'Cutting',
-                isActive: j.isActive ?? (j.currentStage !== 'Dispatched'),
-              }))
-            );
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load real jobs', err);
-      } finally {
-        setLoading(false);
+        setJobs(
+          list.map((j: any) => ({
+            id: j.id,
+            jobNo: j.job_no ?? j.jobNo,
+            party: j.party || 'DIRECT CLIENT',
+            client: j.client || 'Standard Production',
+            orderDate: j.order_date || j.created_at?.slice(0, 10) || '—',
+            deliveryDate: j.delivery_date || 'TBD',
+            priority: j.priority || 'Normal',
+            product: j.items?.[0]?.product || 'Garment Set',
+            qty:
+              j.totalQty ||
+              j.items?.reduce((acc: number, it: any) => acc + (Number(it.qty) || 0), 0) ||
+              0,
+            currentStage: j.currentStage || 'cutting',
+            isActive: j.isActive ?? j.currentStage !== 'Dispatched',
+          }))
+        );
       }
+    } catch (err) {
+      console.error('Failed to load jobs:', err);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     loadJobs();
   }, []);
 
-  const filtered = jobs.filter((j) => {
-    // Status filter
-    if (statusFilter === 'active' && !j.isActive) return false;
-    if (statusFilter === 'dispatched' && j.isActive) return false;
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((j) => {
+      if (statusFilter === 'active' && !j.isActive) return false;
+      if (statusFilter === 'dispatched' && j.isActive) return false;
+      if (priorityFilter === 'urgent' && j.priority !== 'Urgent' && j.priority !== 'Emergency') {
+        return false;
+      }
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        return (
+          String(j.jobNo).includes(q) ||
+          j.party?.toLowerCase().includes(q) ||
+          j.client?.toLowerCase().includes(q) ||
+          j.product?.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [jobs, statusFilter, priorityFilter, search]);
 
-    // Priority filter
-    if (priorityFilter !== 'all' && j.priority.toLowerCase() !== priorityFilter) return false;
+  const urgentCount = useMemo(
+    () => jobs.filter((j) => j.priority === 'Urgent' || j.priority === 'Emergency').length,
+    [jobs]
+  );
 
-    // Search query
-    if (search) {
-      const q = search.toLowerCase();
-      return (
-        String(j.jobNo).includes(q) ||
-        j.party.toLowerCase().includes(q) ||
-        j.client.toLowerCase().includes(q) ||
-        j.product.toLowerCase().includes(q)
-      );
-    }
-    return true;
+  const todayStr = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className="space-y-6 max-w-[1580px] mx-auto pb-12"
+    >
+      {/* Top Greeting & Search Bar (Matching Owner Dashboard) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono uppercase text-muted mb-1">
-            <Layers className="w-3.5 h-3.5" />
-            <span>{isUrdu ? 'ماسٹر جابز لیجر' : isRoman ? 'Master Job Execution Ledger' : 'Master Job Execution Ledger'}</span>
+          <div className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
+            <span>{todayStr}</span>
+            <span>•</span>
+            <span className="text-slate-700 dark:text-slate-300">{karachiTime || '...'}</span>
+            <span className="text-emerald-600 font-semibold">• Factory Shift Active</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-ink tracking-tight">
-            {isUrdu ? 'پروڈکشن ماسٹر جابز لیجر' : isRoman ? 'Master Production Jobs Ledger' : 'Master Production Jobs Ledger'}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
+            {isUrdu ? 'پروڈکشن جابز' : isRoman ? 'Production Jobs' : 'Production Jobs'} — {currentUser.name}
           </h1>
-          <p className="text-xs sm:text-sm text-muted mt-0.5">
-            {isUrdu
-              ? 'تمام فعال جابز کی مکمل تفصیل، ڈلیوری تاریخ، مرحلہ وار پیش رفت اور انوائسنگ ریکارڈ۔'
-              : isRoman
-              ? 'Factory ki saari jobs, stages ka live status aur delivery record.'
-              : 'Unified ledger of all factory jobs, real stage WIP status, and delivery schedules.'}
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Live factory floor batches, stage progress, and delivery schedules
           </p>
         </div>
 
-        <Link
-          href="/jobs/new"
-          className="px-3.5 py-2 rounded-base bg-ink text-surface hover:opacity-90 text-xs font-bold flex items-center gap-2 transition shadow-2xs"
-        >
-          <PlusCircle className="w-3.5 h-3.5" />
-          <span>{isUrdu ? 'نیا جاب نمبر بنائیں' : isRoman ? 'Nayi Job Banao' : 'Create Production Job'}</span>
-        </Link>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Status Tabs */}
-        <div className="flex items-center gap-1 border border-border p-1 rounded-base bg-surface">
-          <button
-            onClick={() => setStatusFilter('active')}
-            className={`px-3 py-1.5 text-xs rounded transition flex items-center gap-1.5 ${
-              statusFilter === 'active'
-                ? 'bg-ink text-surface font-bold'
-                : 'text-muted hover:text-ink'
-            }`}
-          >
-            <span>{isUrdu ? 'پروڈکشن میں فعال' : isRoman ? 'Floor Par Chalu' : 'Active in Production'}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/20 text-blue-600 dark:text-blue-300 font-mono font-bold">
-              {counts.active}
-            </span>
-          </button>
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 text-xs rounded transition flex items-center gap-1.5 ${
-              statusFilter === 'all'
-                ? 'bg-ink text-surface font-bold'
-                : 'text-muted hover:text-ink'
-            }`}
-          >
-            <span>{isUrdu ? 'تمام جابز' : isRoman ? 'Sab Jobs' : 'All Jobs'}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-elevated text-muted font-mono">
-              {counts.total}
-            </span>
-          </button>
-          <button
-            onClick={() => setStatusFilter('dispatched')}
-            className={`px-3 py-1.5 text-xs rounded transition flex items-center gap-1.5 ${
-              statusFilter === 'dispatched'
-                ? 'bg-ink text-surface font-bold'
-                : 'text-muted hover:text-ink'
-            }`}
-          >
-            <span>{isUrdu ? 'روانہ شدہ' : isRoman ? 'Dispatch Ho Chuki' : 'Dispatched'}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-mono font-bold">
-              {counts.dispatched}
-            </span>
-          </button>
-        </div>
-
-        {/* Priority & Search */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center border border-border p-1 rounded-base bg-surface">
-            <button
-              onClick={() => setPriorityFilter('all')}
-              className={`px-2.5 py-1 text-xs rounded transition ${
-                priorityFilter === 'all' ? 'bg-ink text-surface font-bold' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {isUrdu ? 'تمام' : isRoman ? 'Sab' : 'All'}
-            </button>
-            <button
-              onClick={() => setPriorityFilter('urgent')}
-              className={`px-2.5 py-1 text-xs rounded transition ${
-                priorityFilter === 'urgent' ? 'bg-rose-500 text-white font-bold' : 'text-rose-500 hover:bg-rose-500/10'
-              }`}
-            >
-              {isUrdu ? 'فوری' : isRoman ? 'Urgent' : 'Urgent'}
-            </button>
-          </div>
-
-          <div className="relative min-w-[240px] flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
-              type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                isUrdu
-                  ? 'جاب نمبر یا پارٹی تلاش کریں...'
-                  : isRoman
-                  ? 'Job #, Party ya Product dhoondo...'
-                  : 'Search Job #, Party, Product...'
-              }
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-base border border-border bg-surface text-ink placeholder:text-muted focus:outline-none focus:border-ink transition"
+              placeholder="Search Job #, Party, Product..."
+              className="pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white w-56 focus:outline-none focus:border-slate-400"
             />
           </div>
+          <button
+            type="button"
+            onClick={loadJobs}
+            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
         </div>
       </div>
 
-      {/* Master Table */}
-      <div className="border border-border rounded-base bg-surface overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-elevated border-b border-border text-[10px] font-mono uppercase text-muted tracking-wider">
-              <tr>
-                <th className="py-2.5 px-3">Job #</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'پارٹی / کلائنٹ' : isRoman ? 'Party / Client' : 'Party / Client'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'پروڈکٹ و مقدار' : isRoman ? 'Product aur Qty' : 'Product & Qty'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'آرڈر تاریخ' : isRoman ? 'Order Date' : 'Order Date'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'ڈلیوری تاریخ' : isRoman ? 'Delivery Date' : 'Delivery Date'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'موجودہ مرحلہ' : isRoman ? 'Mojooda Station' : 'Current Station'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'کوٹیشن' : isRoman ? 'Quote' : 'Quotation'}</th>
-                <th className="py-2.5 px-3">{isUrdu ? 'بلنگ' : isRoman ? 'Billing' : 'Billing'}</th>
-                <th className="py-2.5 px-3 text-right">{isUrdu ? 'کارروائی' : isRoman ? 'Action' : 'Action'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="py-8 text-center text-muted font-mono">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-ink" />
-                    <span>
-                      {isUrdu
-                        ? 'جابز لوڈ ہو رہی ہیں...'
-                        : isRoman
-                        ? 'Jobs ledger load ho raha hai...'
-                        : 'Loading real jobs ledger...'}
-                    </span>
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-8 text-center text-muted font-mono">
-                    {isUrdu
-                      ? 'کوئی جاب موجود نہیں'
-                      : isRoman
-                      ? 'Koyi matching job nahi mili.'
-                      : 'No jobs match the current filter.'}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((j) => {
-                  const stageInfo = getStageDisplay(j.currentStage);
+      {/* KPI Tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('active');
+            setPriorityFilter('all');
+          }}
+          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Active Floor Jobs</span>
+            <Layers className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
+            {counts.active}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">In production stages</div>
+        </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('all');
+            setPriorityFilter('urgent');
+          }}
+          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Urgent Priority</span>
+            <AlertCircle className={`w-4 h-4 ${urgentCount > 0 ? 'text-amber-500' : 'text-slate-400'}`} />
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
+            {urgentCount}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Flagged for fast movement</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('dispatched');
+            setPriorityFilter('all');
+          }}
+          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Dispatched</span>
+            <Truck className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
+            {counts.dispatched}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Completed &amp; shipped</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('all');
+            setPriorityFilter('all');
+          }}
+          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Total Jobs</span>
+            <CheckCircle2 className="w-4 h-4 text-slate-500" />
+          </div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
+            {counts.total}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">All recorded batches</div>
+        </button>
+      </div>
+
+      {/* Filter Pill Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['active', 'dispatched', 'all'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold capitalize transition cursor-pointer ${
+                statusFilter === tab
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {tab} Jobs
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPriorityFilter((p) => (p === 'urgent' ? 'all' : 'urgent'))}
+          className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+            priorityFilter === 'urgent'
+              ? 'bg-amber-50 text-amber-700 border-amber-300'
+              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Urgent Only ({urgentCount})
+        </button>
+      </div>
+
+      {/* Master Jobs Table */}
+      <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
+        {loading ? (
+          <div className="p-16 flex items-center justify-center gap-2 text-sm text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading production jobs...
+          </div>
+        ) : filteredJobs.length === 0 ? (
+          <div className="p-14 text-center text-sm text-slate-500">
+            No production jobs match the current filter.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 uppercase border-b border-slate-200/80 dark:border-slate-800">
+                <tr>
+                  <th className="px-5 py-3.5 font-semibold">Job #</th>
+                  <th className="px-5 py-3.5 font-semibold">Party &amp; Product</th>
+                  <th className="px-5 py-3.5 font-semibold">Qty</th>
+                  <th className="px-5 py-3.5 font-semibold">Current Stage</th>
+                  <th className="px-5 py-3.5 font-semibold">Priority</th>
+                  <th className="px-5 py-3.5 font-semibold">Delivery Date</th>
+                  <th className="px-5 py-3.5 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                {filteredJobs.map((job) => {
+                  const stageInfo = getStageDisplay(job.currentStage);
                   return (
-                    <tr key={j.id} className="hover:bg-surface-elevated transition">
-                      <td className="py-3 px-3 font-mono font-extrabold text-ink text-sm">
-                        #{j.jobNo}
+                    <tr
+                      key={job.jobNo}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                    >
+                      <td className="px-5 py-4 font-mono font-bold text-slate-900 dark:text-white">
+                        #{job.jobNo}
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-ink">{j.party}</div>
-                        <div className="text-[11px] text-muted font-mono">{j.client}</div>
+                      <td className="px-5 py-4">
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                          {job.party}
+                        </div>
+                        <div className="text-slate-500">
+                          {job.product} {job.client ? `• ${job.client}` : ''}
+                        </div>
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="text-ink">{j.product}</div>
-                        <div className="font-mono text-muted">{j.qty} pcs</div>
+                      <td className="px-5 py-4 font-semibold text-slate-900 dark:text-white">
+                        {job.qty} pcs
                       </td>
-                      <td className="py-3 px-3 font-mono text-muted">{j.orderDate}</td>
-                      <td className="py-3 px-3 font-mono font-semibold text-ink">{j.deliveryDate}</td>
-                      <td className="py-3 px-3">
+                      <td className="px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono font-bold border ${stageInfo.color}`}
+                          className={`inline-block px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${stageInfo.color}`}
                         >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              j.currentStage === 'Dispatched' ? 'bg-emerald-500' : 'bg-blue-500 animate-pulse'
-                            }`}
-                          />
-                          <span>{stageInfo.label}</span>
+                          {stageInfo.label}
                         </span>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="px-5 py-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            j.quotationStatus === 'Approved'
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+                          className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
+                            job.priority === 'Urgent' || job.priority === 'Emergency'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                           }`}
                         >
-                          {j.quotationStatus}
+                          {job.priority}
                         </span>
                       </td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono text-muted border border-border bg-surface">
-                          {j.billingStatus}
+                      <td className="px-5 py-4 text-slate-500 font-mono">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> {job.deliveryDate}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="px-5 py-4 text-right">
                         <Link
-                          href={`/jobs/${j.jobNo}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border border-border bg-surface hover:bg-ink hover:text-surface transition shadow-2xs"
+                          href={`/jobs/${job.jobNo}`}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition"
                         >
-                          <span>{isUrdu ? 'تفصیل' : isRoman ? 'Dekho' : 'Inspect'}</span>
-                          <ArrowRight className="w-3 h-3" />
+                          Open Job <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 }
