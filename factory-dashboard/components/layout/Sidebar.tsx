@@ -209,7 +209,7 @@ export function Sidebar({
           name: isUrdu ? 'پروموشنز و نیوز لیٹر' : isRoman ? 'Promotions aur News' : 'Promotions & News',
           href: '/promotions',
           icon: Mail,
-          roles: ['owner', 'hamza'],
+          roles: ['owner'],
         },
       ],
     },

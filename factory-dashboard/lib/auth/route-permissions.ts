@@ -7,7 +7,7 @@ const ROUTE_ROLES: Array<{ prefix: string; roles: string[] }> = [
   { prefix: '/coordinator', roles: ['owner', 'hamza'] },
   { prefix: '/design-desk', roles: ['owner', 'usman', 'hamza'] },
   { prefix: '/orders/pending', roles: ['owner', 'hamza', 'usman', 'viewer'] },
-  { prefix: '/promotions', roles: ['owner', 'hamza'] },
+  { prefix: '/promotions', roles: ['owner'] },
   { prefix: '/inquiries', roles: ['owner', 'hamza', 'usman', 'umair', 'viewer'] },
   { prefix: '/jobs', roles: ['owner', 'hamza', 'usman', 'mubasher', 'umair', 'viewer'] },
   { prefix: '/stations/cutting', roles: ['owner', 'mubasher', 'supervisor', 'cutter'] },
