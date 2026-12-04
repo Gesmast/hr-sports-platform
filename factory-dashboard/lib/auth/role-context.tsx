@@ -377,8 +377,9 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         name: 'Test Viewer',
         title: 'Test Viewer',
         role: 'viewer',
+        department: 'Preview',
+        description: 'Website Management & Coordinator Preview',
         email: 'test@thehrsports.com',
-        avatarColor: 'bg-slate-600',
       };
       setCurrentUser(viewerProfile);
       try {

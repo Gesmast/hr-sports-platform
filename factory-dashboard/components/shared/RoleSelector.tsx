@@ -166,8 +166,9 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
                     name: 'Test Viewer',
                     title: 'Website Management & Preview',
                     role: 'viewer' as AppRole,
+                    department: 'Preview',
+                    description: 'Website Management & Coordinator Preview',
                     email: 'test@thehrsports.com',
-                    avatarColor: 'bg-slate-600',
                   },
                   ...PRESET_STAFF.filter((s) => s.role === 'hamza'),
                 ]
