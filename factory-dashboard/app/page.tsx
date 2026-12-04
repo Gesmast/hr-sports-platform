@@ -13,6 +13,7 @@ import { OwnerExceptionsTab } from '@/components/owner/OwnerExceptionsTab';
 import { OwnerBottlenecksTab } from '@/components/owner/OwnerBottlenecksTab';
 import { OwnerMasterJobsTab } from '@/components/owner/OwnerMasterJobsTab';
 import { OwnerCloseRequestsTab } from '@/components/owner/OwnerCloseRequestsTab';
+import { CoordinatorDashboardView } from '@/components/coordinator/CoordinatorDashboardView';
 import { RealJob, getJobCurrentStage } from '@/lib/supabase/data';
 import {
   OwnerAlertItem,
@@ -30,7 +31,17 @@ import {
   Lock,
 } from 'lucide-react';
 
-export default function DashboardOverviewPage() {
+export default function RoleDashboardHomeRouter() {
+  const { currentRole } = useRole();
+
+  if (currentRole === 'hamza') {
+    return <CoordinatorDashboardView />;
+  }
+
+  return <OwnerExecutiveDashboard />;
+}
+
+function OwnerExecutiveDashboard() {
   const { isUrdu, isRoman } = useI18n();
   const { currentUser, currentRole } = useRole();
 

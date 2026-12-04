@@ -70,6 +70,31 @@ flowchart TD
 
 ---
 
+## 8. Updates from Pre-Made 2D Catalog & Two-Stage Order System (Dec 2026)
+
+All role dashboards must now incorporate the newly deployed **Pre-Made 2D Apparel Catalog** (`/website-management/catalog`) and **Two-Stage Order Lifecycle** (`/orders/pending`):
+
+| Role | New / Updated Responsibilities |
+| :--- | :--- |
+| **Owner (`owner`)** | Full access to `/website-management/catalog`, `/orders/pending`, and `order_payments` milestone tracking. |
+| **Operations Coordinator (`hamza` / `coordinator1`)** | Owns the **Pending Material Check** queue (`/orders/pending`) for catalog orders (`Approve & Confirm`, `Suggest Alternative`, `Decline`), plus `catalog_order` notifications. |
+| **Design Desk (`usman` / `designer1..3`)** | Access to `/website-management/catalog` to upload 2D mockups, configure collars, Google Fonts, and per-listing fields; views logo slots & personalization specs on catalog orders. |
+| **Accounts (`umair` / `accounts1`)** | Handles `pending_quotation` custom inquiries AND tracks `order_payments` / `payment_status` (`deposit_requested`, `deposit_paid`, `balance_requested`, `paid`) for confirmed catalog orders. |
+| **Store & Inventory (`aamir` / `store1`)** | Verifies raw fabric (`fabrics.id`) and colorway (`design_colorways.id`) availability for `pending_approval` catalog orders before coordinator confirmation. |
+| **Production In-Charge (`mubasher` / `production1`)** | Receives catalog `jobs` **only after** material check passes and production is started (`in_production`), never at initial customer submission. |
+
+### Role Dashboard Build Checklist (Individual `/` Views)
+1. **Role Router on `/`**: Switch `/` automatically by `currentRole` so each role lands on its dedicated workspace instead of the Owner dashboard.
+2. **Operations Coordinator (`/`)**: Unassigned inquiries, first-response SLA clock, designer workload matrix, **Pending Catalog Approvals** widget, and production schedule.
+3. **CAD Design Desk (`/`)**: My Design Queue (`assigned_designer_id`), pending client sign-off, revision alerts, WhatsApp-style chat parity, and quick link to **Apparel Catalog**.
+4. **Commercials & Accounts (`/`)**: Auto-assigned `pending_quotation` queue, 24h quote timers, proforma invoices, and catalog order payment milestones (`order_payments`).
+5. **Production In-Charge (`/`)**: 8-station Live WIP Matrix, daily target vs. actual meter, active job cards, and station handover log.
+6. **Quality Control (`/`)**: Awaiting QC queue, digital AQL inspection counter (Pass / Rework / Reject), and clearance stamp.
+7. **Store & Inventory (`/`)**: Low stock alerts, BOM material requisitions, stock inward/issue log, and fabric/colorway availability check for `/orders/pending`.
+8. **Floor Stations (`cutting1`, `printing1`, `supervisor`)**: Focused single-station queue, target qty, and completion logging.
+
+---
+
 ### ROLE 2: Operations Coordinator
 - **Work Email:** `coordinator1@thehrsports.com`
 - **Current Assigned Staff:** Hamza
