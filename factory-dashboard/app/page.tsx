@@ -15,6 +15,7 @@ import { OwnerMasterJobsTab } from '@/components/owner/OwnerMasterJobsTab';
 import { OwnerCloseRequestsTab } from '@/components/owner/OwnerCloseRequestsTab';
 import { CoordinatorDashboardView } from '@/components/coordinator/CoordinatorDashboardView';
 import { DesignerDashboardView } from '@/components/design/DesignerDashboardView';
+import { ProductionInChargeDashboardView } from '@/components/production/ProductionInChargeDashboardView';
 import { UnderTheWorksCard } from '@/components/auth/UnderTheWorksCard';
 import AccountsPage from '@/app/accounts/page';
 import JobsPage from '@/app/jobs/page';
@@ -48,7 +49,7 @@ export default function RoleDashboardHomeRouter() {
   if (role === 'hamza') return <CoordinatorDashboardView />;
   if (role === 'usman') return <DesignerDashboardView />;
   if (role === 'umair') return <AccountsPage />;
-  if (role === 'mubasher') return <JobsPage />;
+  if (role === 'mubasher') return <ProductionInChargeDashboardView />;
   if (role === 'ashfaq') return <QcStationPage />;
   if (role === 'aamir' || role === 'store') return <StorePage />;
   if (role === 'cutter') return <CuttingStationPage />;
