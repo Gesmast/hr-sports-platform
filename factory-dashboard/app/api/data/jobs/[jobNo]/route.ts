@@ -142,11 +142,22 @@ export async function PATCH(
       const currentStageData = stages[stageKey] || {};
       const newStatus = targetStatus || 'In Process';
 
+      const nowStamp = new Date().toISOString();
       stages[stageKey] = {
         ...currentStageData,
         status: newStatus,
-        remarks: reason ? `[Owner Revert]: ${reason}` : currentStageData.remarks,
-        workCompleteAt: newStatus === 'Complete' ? currentStageData.workCompleteAt : null,
+        ...(body.completedQty !== undefined ? { completedQty: Number(body.completedQty) } : {}),
+        ...(body.responsiblePerson ? { responsiblePerson: body.responsiblePerson } : {}),
+        ...(body.delayReason !== undefined ? { delayReason: body.delayReason } : {}),
+        ...(body.handoverTo ? { handoverTo: body.handoverTo } : {}),
+        remarks:
+          action === 'revert_stage' && reason
+            ? `[Owner Revert]: ${reason}`
+            : body.remarks !== undefined
+            ? body.remarks
+            : currentStageData.remarks,
+        workStartAt: currentStageData.workStartAt || (newStatus === 'In Process' ? nowStamp : null),
+        workCompleteAt: newStatus === 'Complete' ? (currentStageData.workCompleteAt || nowStamp) : null,
       };
 
       const { data: updatedItem, error: updateErr } = await sb
