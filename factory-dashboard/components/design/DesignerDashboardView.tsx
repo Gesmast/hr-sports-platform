@@ -240,10 +240,12 @@ export function DesignerDashboardView() {
     loadAll();
   }, [loadAll]);
 
-  // Strict per-designer isolation for Website Inquiries (Owner & Coordinator see all)
+  // Strict per-designer isolation for Website Inquiries (Owner & Coordinator see all, Owner can filter by designer)
   const visibleInquiries = useMemo(() => {
     const base = isSupervisorView
-      ? inquiries
+      ? isOwner && selectedDesignerId !== 'all'
+        ? inquiries.filter((i) => i.assigned_designer_id === selectedDesignerId)
+        : inquiries
       : inquiries.filter((i) => i.assigned_designer_id === currentUser.id);
     return base.filter((i) => {
       if (i.status === 'cancelled') return false;
@@ -257,7 +259,7 @@ export function DesignerDashboardView() {
       }
       return true;
     });
-  }, [inquiries, isSupervisorView, currentUser.id, searchQuery]);
+  }, [inquiries, isSupervisorView, isOwner, selectedDesignerId, currentUser.id, searchQuery]);
 
   // Printing & Heat Transfer Rework / Emergency alerts ONLY (per Section 1.4 & 2.7)
   const printReworkAndEmergencies = useMemo(() => {
@@ -380,6 +382,12 @@ export function DesignerDashboardView() {
           ? (dReqs.reduce((s, r) => s + (Number(r.revision_no) || 0), 0) / created).toFixed(1)
           : '0.0';
 
+      const webAssigned = dInqs.length;
+      const webReplied = dInqs.filter((i) => Boolean(i.first_response_at)).length;
+      const webApproved = dInqs.filter((i) =>
+        ['design_approved', 'pending_quotation', 'quoted', 'completed'].includes(i.status || '')
+      ).length;
+
       const replied = dInqs.filter((i) => Boolean(i.first_response_at));
       const onTime8h = replied.filter((i) => {
         const start = i.assigned_at
@@ -389,12 +397,15 @@ export function DesignerDashboardView() {
       }).length;
       const onTimePct = replied.length > 0 ? Math.round((onTime8h / replied.length) * 100) : 100;
 
-      const score = converted * 30 + approved * 15 + created * 5 + Math.round(onTimePct * 0.5);
+      const score = converted * 30 + (approved + webApproved) * 15 + (created + webAssigned) * 5 + Math.round(onTimePct * 0.5);
 
       return {
         id: d.id,
         name: d.name,
         email: d.email || '',
+        webAssigned,
+        webReplied,
+        webApproved,
         activeQueue,
         created,
         approved,
@@ -756,14 +767,20 @@ export function DesignerDashboardView() {
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-[10px] font-mono uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
                 <tr>
                   <th className="px-5 py-3 font-bold">{tr('Rank & Designer', 'درجہ اور ڈیزائنر', 'Rank & Designer')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('Active', 'جاری', 'Active')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('Created', 'بنائے', 'Banaye')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('Approved', 'منظور', 'Approved')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('Jobs (Conv %)', 'جابز (%)', 'Jobs (%)')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('Pieces', 'پیسز', 'Pieces')}</th>
-                  <th className="px-4 py-3 font-bold text-center">{tr('8h On-Time', '8 گھنٹے جواب', '8h On-Time')}</th>
+                  <th className="px-4 py-3 font-bold text-center text-indigo-700 dark:text-indigo-300">
+                    {tr('Website Inquiries (Assigned / Approved)', 'ویب سائٹ انکوائریز', 'Website Inquiries')}
+                  </th>
+                  <th className="px-4 py-3 font-bold text-center text-indigo-700 dark:text-indigo-300">
+                    {tr('8h Reply On-Time', '8 گھنٹے جواب', '8h On-Time')}
+                  </th>
+                  <th className="px-4 py-3 font-bold text-center text-emerald-700 dark:text-emerald-300">
+                    {tr('Offline Requests (Created / Approved)', 'آف لائن ڈیزائن', 'Offline Requests')}
+                  </th>
+                  <th className="px-4 py-3 font-bold text-center text-emerald-700 dark:text-emerald-300">
+                    {tr('Jobs Allotted (Pieces)', 'جابز (پیسز)', 'Jobs (Pieces)')}
+                  </th>
                   <th className="px-4 py-3 font-bold text-center">{tr('Avg Rev', 'اوسط ریویژن', 'Avg Rev')}</th>
-                  <th className="px-5 py-3 font-bold text-right">{tr('Logs', 'لاگز', 'Logs')}</th>
+                  <th className="px-5 py-3 font-bold text-right">{tr('Activity Logs', 'لاگز', 'Logs')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -798,14 +815,10 @@ export function DesignerDashboardView() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-indigo-600">{row.activeQueue}</td>
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 dark:text-white">{row.created}</td>
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-emerald-600">{row.approved}</td>
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 dark:text-white">
-                        {row.converted} <span className="text-slate-400 font-normal">({row.conversionPct}%)</span>
-                      </td>
-                      <td className="px-4 py-3.5 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
-                        {row.totalPieces}
+                      <td className="px-4 py-3.5 text-center font-mono">
+                        <span className="font-bold text-indigo-600">{row.webAssigned}</span>
+                        <span className="text-slate-400"> / </span>
+                        <span className="font-bold text-emerald-600">{row.webApproved}</span>
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <span
@@ -819,6 +832,14 @@ export function DesignerDashboardView() {
                         >
                           {row.onTimePct}%
                         </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center font-mono">
+                        <span className="font-bold text-slate-900 dark:text-white">{row.created}</span>
+                        <span className="text-slate-400"> / </span>
+                        <span className="font-bold text-emerald-600">{row.approved}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 dark:text-white">
+                        {row.converted} <span className="text-slate-400 font-normal">({row.totalPieces} pcs)</span>
                       </td>
                       <td className="px-4 py-3.5 text-center font-mono text-slate-600 dark:text-slate-300">{row.avgRevisions}</td>
                       <td className="px-5 py-3.5 text-right font-mono text-slate-500">{row.loggedActions}</td>
@@ -846,9 +867,9 @@ export function DesignerDashboardView() {
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300">
             {tr(
-              `${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} of your jobs in Printing • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} in Heat Transfer • ${printReworkAndEmergencies.length} Rework / Emergency alerts`,
-              `آپ کے ${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} جابز پرنٹنگ میں • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} ہیٹ ٹرانسفر میں • ${printReworkAndEmergencies.length} ری ورک / ایمرجنسی الرٹس`,
-              `Aap ke ${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} jobs Printing mein • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} Heat Transfer mein • ${printReworkAndEmergencies.length} Rework / Emergency alerts`
+              `${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} ${isOwner ? 'team' : 'of your'} jobs in Printing • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} in Heat Transfer • ${printReworkAndEmergencies.length} Rework / Emergency alerts`,
+              `${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} جابز پرنٹنگ میں • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} ہیٹ ٹرانسفر میں • ${printReworkAndEmergencies.length} ری ورک / ایمرجنسی الرٹس`,
+              `${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} jobs Printing mein • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} Heat Transfer mein • ${printReworkAndEmergencies.length} Rework / Emergency alerts`
             )}
           </p>
         </div>
@@ -1019,7 +1040,7 @@ export function DesignerDashboardView() {
               },
               {
                 id: 'history',
-                label: `${tr('History & My KPIs', 'ہسٹری اور کارکردگی', 'History aur Performance')} (${performanceMetrics.completedHistory.length})`,
+                label: `${isOwner ? tr('Team History & KPIs', 'ٹیم ہسٹری اور کارکردگی', 'Team History aur KPIs') : tr('History & My KPIs', 'ہسٹری اور کارکردگی', 'History aur Performance')} (${performanceMetrics.completedHistory.length})`,
               },
             ] as const
           ).map((tab) => (
