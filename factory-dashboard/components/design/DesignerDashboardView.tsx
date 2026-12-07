@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
+import { useI18n } from '@/lib/i18n/context';
 import { formatHMS } from '@/lib/sla-engine';
 import { QuickPingButton } from '@/components/shared/QuickPingButton';
 
@@ -112,10 +113,12 @@ const CLOSE_REASONS = ['No Reply', 'Rate Issue', 'Design Not Liked', 'Went Elsew
 const HOLD_REASONS = ['Client', 'Material Short', 'Payment Pending', 'Other'];
 
 export function DesignerDashboardView() {
-  const { currentUser, currentRole, staffList } = useRole();
+  const { currentUser, currentRole } = useRole();
+  const { isUrdu, isRoman } = useI18n();
   const isOwner = currentRole === 'owner';
   const isCoordinator = currentRole === 'hamza';
   const isSupervisorView = isOwner || isCoordinator;
+  const tr = (en: string, ur: string, ro: string) => (isUrdu ? ur : isRoman ? ro : en);
 
   const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders'>('requests');
   const [reqFilter, setReqFilter] = useState<'active' | 'in_design' | 'awaiting_qty' | 'ready_job' | 'converted'>('active');
@@ -453,16 +456,14 @@ export function DesignerDashboardView() {
             <span>•</span>
             <span className="text-slate-700 dark:text-slate-300">{karachiTime || '...'}</span>
             <span className="text-emerald-600 font-semibold">
-              • {isSupervisorView ? 'All Designers Overview' : `Private Desk (${currentUser.email})`}
+              • {tr('Factory Shift Active', 'فیکٹری شفٹ فعال ہے', 'Factory Shift Active')}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
-            Aslam-o-Alaikum! {currentUser.name}
+            {isUrdu ? `السلام علیکم! ${currentUser.name}` : `Aslam-o-Alaikum! ${currentUser.name}`}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {isSupervisorView
-              ? 'Viewing all designers’ requests, close approvals, and website inquiry queues'
-              : `Design & Order Desk • Showing only requests & inquiries belonging to ${currentUser.name}`}
+            {tr('Design & Order Desk', 'ڈیزائن اور آرڈر ڈیسک', 'Design aur Order Desk')}
           </p>
         </div>
 
@@ -472,7 +473,7 @@ export function DesignerDashboardView() {
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Request #, Party, Club..."
+              placeholder={tr('Search Request #, Party, Club...', 'ریکویسٹ، پارٹی یا کلب تلاش کریں...', 'Request #, Party, Club search karein...')}
               className="pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white w-56 focus:outline-none focus:border-slate-400"
             />
           </div>
@@ -484,11 +485,15 @@ export function DesignerDashboardView() {
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
               <Plus className="w-4 h-4" />
-              New Design Request
+              {tr('New Design Request', 'نئی ڈیزائن ریکویسٹ', 'Nayi Design Request')}
             </button>
           )}
 
-          <QuickPingButton defaultTargetRole="owner" label="Ping Owner / Team" compact={false} />
+          <QuickPingButton
+            defaultTargetRole="owner"
+            label={tr('Ping Owner / Team', 'مالک / ٹیم کو اطلاع دیں', 'Owner / Team ko Ping karein')}
+            compact={false}
+          />
 
           <button
             type="button"
@@ -496,7 +501,7 @@ export function DesignerDashboardView() {
             className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
+            {tr('Refresh', 'ریفریش', 'Refresh')}
           </button>
         </div>
       </div>
@@ -556,13 +561,15 @@ export function DesignerDashboardView() {
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>In Design</span>
+            <span>{tr('In Design', 'ڈیزائن جاری', 'Design Jaari')}</span>
             <Palette className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
             {inDesignRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Pending, In Progress &amp; Hold</div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {tr('Pending, In Progress & Hold', 'زیر التواء، جاری اور ہولڈ', 'Pending, Jaari aur Hold')}
+          </div>
         </button>
 
         <button
@@ -578,13 +585,15 @@ export function DesignerDashboardView() {
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Awaiting Client Qty</span>
+            <span>{tr('Awaiting Client Qty', 'کلائنٹ کی تعداد کا انتظار', 'Client Qty ka Intezar')}</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
             {awaitingQtyRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Approved • waiting on piece counts</div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {tr('Approved • waiting on piece counts', 'منظور شدہ • پیسز کی تعداد باقی', 'Approved • pieces ki tadaad baaki')}
+          </div>
         </button>
 
         <button
@@ -600,13 +609,15 @@ export function DesignerDashboardView() {
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Ready for Job Number</span>
+            <span>{tr('Ready for Job Number', 'جاب نمبر کے لیے تیار', 'Job Number ke liye Tayyar')}</span>
             <Hash className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
             {readyForJobRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Qty confirmed • ready to allot</div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {tr('Qty confirmed • ready to allot', 'تعداد کنفرم • جاب نمبر الاٹ کریں', 'Qty confirm • job allot karein')}
+          </div>
         </button>
 
         <button
@@ -622,13 +633,15 @@ export function DesignerDashboardView() {
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Converted to Job</span>
+            <span>{tr('Converted to Job', 'جاب میں تبدیل شدہ', 'Job mein Tabdeel')}</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
             {convertedRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Hidden by default • click to view</div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {tr('Hidden by default • click to view', 'دیکھنے کے لیے کلک کریں', 'Dekhne ke liye click karein')}
+          </div>
         </button>
       </div>
 
@@ -637,9 +650,18 @@ export function DesignerDashboardView() {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'requests', label: `Design Requests (${requests.filter((r) => r.design_status !== 'Converted').length})` },
-              { id: 'inquiries', label: `Website Inquiries (${visibleInquiries.length})` },
-              { id: 'orders', label: `Catalog Order Artwork (${catalogOrders.length})` },
+              {
+                id: 'requests',
+                label: `${tr('Design Requests', 'ڈیزائن ریکویسٹس', 'Design Requests')} (${requests.filter((r) => r.design_status !== 'Converted').length})`,
+              },
+              {
+                id: 'inquiries',
+                label: `${tr('Website Inquiries', 'ویب سائٹ انکوائریز', 'Website Inquiries')} (${visibleInquiries.length})`,
+              },
+              {
+                id: 'orders',
+                label: `${tr('Catalog Order Artwork', 'کیٹلاگ آرڈر آرٹ ورک', 'Catalog Order Artwork')} (${catalogOrders.length})`,
+              },
             ] as const
           ).map((tab) => (
             <button

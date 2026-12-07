@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellRing, CheckCircle2, Flame, Loader2, Send, X } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
+import { useI18n } from '@/lib/i18n/context';
 
 interface QuickPingButtonProps {
   defaultTargetRole?: string;
@@ -34,6 +35,8 @@ export function QuickPingButton({
   compact = true,
 }: QuickPingButtonProps) {
   const { currentUser, currentRole, staffList } = useRole();
+  const { isUrdu, isRoman } = useI18n();
+  const tr = (en: string, ur: string, ro: string) => (isUrdu ? ur : isRoman ? ro : en);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [recipientKey, setRecipientKey] = useState(defaultTargetRole);
@@ -136,7 +139,9 @@ export function QuickPingButton({
         title="Ping Owner or Team Member"
       >
         <BellRing className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-        <span className={compact ? 'hidden sm:inline' : ''}>{label || 'Ping'}</span>
+        <span className={compact ? 'hidden sm:inline' : ''}>
+          {label || tr('Ping', 'اطلاع', 'Ping')}
+        </span>
       </button>
 
       {mounted &&
@@ -150,15 +155,15 @@ export function QuickPingButton({
               className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-white dark:bg-surface p-5 sm:p-6 shadow-2xl space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-amber-600 font-bold">
-                  Universal Factory Ping
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-amber-600 font-bold">
+                    {tr('Universal Factory Ping', 'فیکٹری فوری پیغام', 'Factory Quick Ping')}
+                  </div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {tr('Send Quick Alert to Owner or Team', 'مالک یا ٹیم کو فوری اطلاع بھیجیں', 'Owner ya Team ko Fori Alert Bhejein')}
+                  </h3>
                 </div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  Send Quick Alert to Owner or Team
-                </h3>
-              </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -259,7 +264,11 @@ export function QuickPingButton({
                   }`}
                 >
                   <Flame className="w-3.5 h-3.5" />
-                  <span>{isUrgent ? 'Urgent Alert' : 'Normal Update'}</span>
+                  <span>
+                    {isUrgent
+                      ? tr('Urgent Alert', 'فوری الرٹ', 'Fori Alert')
+                      : tr('Normal Update', 'عام اطلاع', 'Aam Update')}
+                  </span>
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -275,7 +284,7 @@ export function QuickPingButton({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    <span>Send Ping</span>
+                    <span>{tr('Send Ping', 'اطلاع بھیجیں', 'Ping Bhejein')}</span>
                   </button>
                 </div>
               </div>
