@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { RealJob } from '@/lib/supabase/data';
 import { OwnerQcDecision, OwnerAlertItem } from '@/lib/owner-filters';
-import { FactoryHealthScores } from '@/components/owner/FactoryHealthScores';
 import { OwnerPingsCard } from '@/components/owner/OwnerPingsCard';
 import { useI18n } from '@/lib/i18n/context';
 
@@ -57,9 +56,6 @@ export function OwnerOverviewTab({
 
   return (
     <div className="space-y-6">
-      {/* 0. Executive Department Health Scores & Staff Individual Performance Report */}
-      <FactoryHealthScores />
-
       {/* 1. QC Rejected — Owner Decision Card (Animated highlight when defects exist) */}
       <AnimatePresence>
         {qcDecisions.length > 0 && (
