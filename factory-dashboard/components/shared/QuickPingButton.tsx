@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BellRing, CheckCircle2, Flame, Loader2, Send, X } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
 
@@ -34,7 +35,12 @@ export function QuickPingButton({
 }: QuickPingButtonProps) {
   const { currentUser, currentRole, staffList } = useRole();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [recipientKey, setRecipientKey] = useState(defaultTargetRole);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [jobNoInput, setJobNoInput] = useState('');
   const [refInput, setRefInput] = useState('');
   const [message, setMessage] = useState('');
@@ -124,24 +130,26 @@ export function QuickPingButton({
         }}
         className={
           compact
-            ? 'inline-flex items-center gap-1.5 px-2.5 h-8 rounded-xl border border-amber-300/70 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition cursor-pointer'
-            : 'px-4 py-2 rounded-xl border border-amber-300/80 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 inline-flex items-center gap-1.5 cursor-pointer'
+            ? 'inline-flex items-center gap-1.5 px-2.5 h-8 rounded-xl border border-border bg-surface hover:bg-surface-hover text-ink text-xs font-semibold transition cursor-pointer shadow-2xs'
+            : 'px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer'
         }
         title="Ping Owner or Team Member"
       >
-        <BellRing className="w-3.5 h-3.5 shrink-0" />
-        <span className={compact ? 'hidden sm:inline' : ''}>{label || 'Ping / Alert'}</span>
+        <BellRing className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+        <span className={compact ? 'hidden sm:inline' : ''}>{label || 'Ping'}</span>
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          onClick={() => setOpen(false)}
-        >
+      {mounted &&
+        open &&
+        createPortal(
           <div
-            className="w-full max-w-lg rounded-3xl border border-border bg-white dark:bg-surface p-5 sm:p-6 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+            onClick={() => setOpen(false)}
           >
+            <div
+              className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-white dark:bg-surface p-5 sm:p-6 shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-wider text-amber-600 font-bold">
@@ -272,9 +280,10 @@ export function QuickPingButton({
                 </div>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
