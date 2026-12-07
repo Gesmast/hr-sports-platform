@@ -2,21 +2,28 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   ExternalLink,
-  Factory,
   Flame,
-  Layers,
+  Hash,
   Loader2,
+  Lock,
   LockOpen,
   MessageSquareText,
   Palette,
-  Printer,
+  Plus,
   RefreshCw,
+  RotateCcw,
+  Save,
   Search,
+  X,
 } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
 import { formatHMS } from '@/lib/sla-engine';
@@ -39,6 +46,37 @@ interface DesignerInquiryRow {
   };
 }
 
+interface DesignRequestItem {
+  product: string;
+  process: string;
+  qty: number;
+}
+
+interface DesignRequestRow {
+  id: string;
+  request_no: string;
+  client_party: string;
+  club_name?: string | null;
+  contact?: string | null;
+  requirement?: string;
+  product?: string | null;
+  designer_id?: string | null;
+  designer_name?: string | null;
+  design_status: string;
+  revision_no: number;
+  order_qty?: number | null;
+  delivery_date?: string | null;
+  items?: DesignRequestItem[];
+  hold_reason?: string | null;
+  hold_note?: string | null;
+  close_status?: string | null;
+  close_reason?: string | null;
+  close_note?: string | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
 interface CatalogOrderSpecRow {
   id: string;
   order_number: string;
@@ -51,43 +89,70 @@ interface CatalogOrderSpecRow {
     colorway_name?: string | null;
     collar_name?: string | null;
     logo_url?: string | null;
-    customization_details?: Record<string, any>;
   }>;
 }
 
-interface FloorPrintJobRow {
+interface FloorJobRow {
   id: string;
   job_no?: number;
   jobNo?: number;
   party?: string;
-  client?: string;
   priority?: string;
-  delivery_date?: string;
   currentStage?: string;
-  totalQty?: number;
   isActive?: boolean;
   items?: Array<{
     product?: string;
-    qty?: number;
-    fabric?: string;
-    process_type?: string;
+    stages?: Record<string, any>;
   }>;
 }
 
-export function DesignerDashboardView() {
-  const { currentUser, currentRole } = useRole();
-  const isOwner = currentRole === 'owner';
+const GARMENT_CHECKLIST = ['Shirt', 'Trouser', 'Sweater', 'Upper', 'Shorts', 'Jacket'];
+const PRINT_ONLY_OPTIONS = ['Only Print', 'Only Print & Transfer'];
+const CLOSE_REASONS = ['No Reply', 'Rate Issue', 'Design Not Liked', 'Went Elsewhere', 'Other'];
+const HOLD_REASONS = ['Client', 'Material Short', 'Payment Pending', 'Other'];
 
-  const [activeTab, setActiveTab] = useState<'queue' | 'print_floor' | 'orders'>('queue');
-  const [showAllTeam, setShowAllTeam] = useState(false);
+export function DesignerDashboardView() {
+  const { currentUser, currentRole, staffList } = useRole();
+  const isOwner = currentRole === 'owner';
+  const isCoordinator = currentRole === 'hamza';
+  const isSupervisorView = isOwner || isCoordinator;
+
+  const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders'>('requests');
+  const [reqFilter, setReqFilter] = useState<'active' | 'in_design' | 'awaiting_qty' | 'ready_job' | 'converted'>('active');
   const [searchQuery, setSearchQuery] = useState('');
+  const [requests, setRequests] = useState<DesignRequestRow[]>([]);
   const [inquiries, setInquiries] = useState<DesignerInquiryRow[]>([]);
-  const [floorJobs, setFloorJobs] = useState<FloorPrintJobRow[]>([]);
+  const [floorJobs, setFloorJobs] = useState<FloorJobRow[]>([]);
   const [catalogOrders, setCatalogOrders] = useState<CatalogOrderSpecRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [unlockingId, setUnlockingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [karachiTime, setKarachiTime] = useState('');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [mounted, setMounted] = useState(false);
+
+  // Per-card local edit buffers
+  const [cardEdits, setCardEdits] = useState<Record<string, any>>({});
+
+  // New Design Request Modal state
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [newParty, setNewParty] = useState('');
+  const [newClub, setNewClub] = useState('');
+  const [newContact, setNewContact] = useState('');
+  const [newSelectedGarments, setNewSelectedGarments] = useState<Record<string, string>>({ Shirt: 'Sublimation' });
+  const [newOthers, setNewOthers] = useState('');
+  const [newPrintOnly, setNewPrintOnly] = useState<string>('');
+  const [creatingReq, setCreatingReq] = useState(false);
+
+  // Close Request Modal state
+  const [closingReqId, setClosingReqId] = useState<string | null>(null);
+  const [closeReason, setCloseReason] = useState('No Reply');
+  const [closeNote, setCloseNote] = useState('');
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const updateClock = () => {
@@ -107,18 +172,27 @@ export function DesignerDashboardView() {
     return () => clearInterval(t);
   }, []);
 
+  const flashNotice = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 4500);
+  };
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [inqRes, jobRes, ordRes] = await Promise.all([
+      const drUrl = `/api/data/design-requests?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
+      const [drRes, inqRes, jobRes, ordRes] = await Promise.all([
+        fetch(drUrl),
         fetch('/api/data/inquiries'),
         fetch('/api/data/jobs'),
         fetch('/api/admin/orders/pending'),
       ]);
+      const drJson = await drRes.json();
       const inqJson = await inqRes.json();
       const jobJson = await jobRes.json();
       const ordJson = await ordRes.json();
 
+      setRequests(drJson.requests || []);
       setInquiries(inqJson.inquiries || []);
       setFloorJobs(jobJson.jobs || []);
       setCatalogOrders(ordJson.orders || []);
@@ -127,81 +201,233 @@ export function DesignerDashboardView() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentRole, currentUser.id]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  // Strict per-designer isolation: Usman, Shahzaib, and Faizan ONLY see their own assigned inquiries
-  const myInquiries = useMemo(
-    () => inquiries.filter((i) => i.assigned_designer_id === currentUser.id),
-    [inquiries, currentUser.id]
-  );
-
+  // Strict per-designer isolation for Website Inquiries (Owner & Coordinator see all)
   const visibleInquiries = useMemo(() => {
-    const base = isOwner && showAllTeam ? inquiries : myInquiries;
+    const base = isSupervisorView
+      ? inquiries
+      : inquiries.filter((i) => i.assigned_designer_id === currentUser.id);
     return base.filter((i) => {
       if (i.status === 'cancelled') return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
-        const ref = (i.reference_id || i.id).toLowerCase();
-        const party = (i.user?.company_name || i.user?.full_name || '').toLowerCase();
-        const garment = (i.garment_type || '').toLowerCase();
-        return ref.includes(q) || party.includes(q) || garment.includes(q);
+        return (
+          (i.reference_id || i.id).toLowerCase().includes(q) ||
+          (i.user?.company_name || i.user?.full_name || '').toLowerCase().includes(q) ||
+          (i.garment_type || '').toLowerCase().includes(q)
+        );
       }
       return true;
     });
-  }, [isOwner, showAllTeam, inquiries, myInquiries, searchQuery]);
+  }, [inquiries, isSupervisorView, currentUser.id, searchQuery]);
 
-  // Jobs waiting at Sublimation Printing or Heat Transfer Press
-  const printAndTransferJobs = useMemo(() => {
-    return floorJobs.filter((j) => {
-      if (j.isActive === false) return false;
-      const st = (j.currentStage || '').toLowerCase();
-      return st === 'printing' || st === 'heattransfer' || st === 'heat_transfer';
+  // Printing & Heat Transfer Rework / Emergency alerts ONLY (per Section 1.4 & 2.7)
+  const printReworkAndEmergencies = useMemo(() => {
+    const alerts: Array<{ jobNo: number | string; party: string; stage: string; kind: 'Rework' | 'Emergency'; detail: string }> = [];
+    floorJobs.forEach((job) => {
+      if (job.isActive === false) return;
+      const jNo = job.job_no ?? job.jobNo ?? '';
+      const firstItem = job.items?.[0];
+      const stages = firstItem?.stages || {};
+      ['printing', 'heatTransfer'].forEach((stKey) => {
+        const stObj = stages[stKey] || {};
+        const stLabel = stKey === 'printing' ? 'Sublimation Printing' : 'Heat Transfer';
+        if (stObj.status === 'Rework' || Number(stObj.reworkQty) > 0) {
+          alerts.push({
+            jobNo: jNo,
+            party: job.party || 'Client',
+            stage: stLabel,
+            kind: 'Rework',
+            detail: `${stObj.reworkQty || ''} pcs returned for artwork/print rework`.trim(),
+          });
+        } else if (
+          job.priority === 'Emergency' &&
+          stObj.status !== 'Complete' &&
+          stObj.status !== 'Not Required'
+        ) {
+          alerts.push({
+            jobNo: jNo,
+            party: job.party || 'Client',
+            stage: stLabel,
+            kind: 'Emergency',
+            detail: `Emergency job pending at ${stLabel}`,
+          });
+        }
+      });
     });
+    return alerts;
   }, [floorJobs]);
 
-  const awaitingReplyCount = useMemo(
-    () =>
-      myInquiries.filter(
-        (i) => !i.first_response_at && !['design_approved', 'quoted', 'completed', 'cancelled'].includes(i.status || '')
-      ).length,
-    [myInquiries]
+  // Section 2.7 Design Request KPI buckets
+  const inDesignRequests = useMemo(
+    () => requests.filter((r) => ['Pending', 'In Progress', 'Proof Uploaded', 'Hold'].includes(r.design_status)),
+    [requests]
+  );
+  const awaitingQtyRequests = useMemo(
+    () => requests.filter((r) => r.design_status === 'Approved' && !(Number(r.order_qty) > 0)),
+    [requests]
+  );
+  const readyForJobRequests = useMemo(
+    () => requests.filter((r) => r.design_status === 'Approved' && Number(r.order_qty) > 0),
+    [requests]
+  );
+  const convertedRequests = useMemo(
+    () => requests.filter((r) => r.design_status === 'Converted'),
+    [requests]
   );
 
-  const activeDesignCount = useMemo(
-    () =>
-      myInquiries.filter((i) => ['pending_designer', 'in_design'].includes(i.status || '')).length,
-    [myInquiries]
-  );
+  const filteredRequests = useMemo(() => {
+    let base = requests;
+    if (reqFilter === 'active') {
+      base = requests.filter((r) => r.design_status !== 'Converted' && r.design_status !== 'Rejected');
+    } else if (reqFilter === 'in_design') {
+      base = inDesignRequests;
+    } else if (reqFilter === 'awaiting_qty') {
+      base = awaitingQtyRequests;
+    } else if (reqFilter === 'ready_job') {
+      base = readyForJobRequests;
+    } else if (reqFilter === 'converted') {
+      base = convertedRequests;
+    }
 
-  const awaitingApprovalCount = useMemo(
-    () =>
-      myInquiries.filter((i) => i.client_approval_unlocked && i.status === 'in_design').length,
-    [myInquiries]
-  );
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      return base.filter(
+        (r) =>
+          r.request_no?.toLowerCase().includes(q) ||
+          r.client_party?.toLowerCase().includes(q) ||
+          (r.club_name || '').toLowerCase().includes(q) ||
+          (r.designer_name || '').toLowerCase().includes(q)
+      );
+    }
+    return base;
+  }, [requests, reqFilter, inDesignRequests, awaitingQtyRequests, readyForJobRequests, convertedRequests, searchQuery]);
 
-  const approvedCount = useMemo(
-    () =>
-      myInquiries.filter((i) =>
-        ['design_approved', 'pending_quotation', 'quoted', 'completed'].includes(i.status || '')
-      ).length,
-    [myInquiries]
-  );
+  const getCardEdit = (r: DesignRequestRow) => {
+    if (cardEdits[r.id]) return cardEdits[r.id];
+    return {
+      design_status: r.design_status,
+      revision_no: r.revision_no || 0,
+      hold_reason: r.hold_reason || 'Client',
+      hold_note: r.hold_note || '',
+      delivery_date: r.delivery_date || '',
+      items:
+        Array.isArray(r.items) && r.items.length > 0
+          ? r.items.map((it) => ({ ...it }))
+          : [{ product: r.product || 'Custom Kit', process: 'Sublimation', qty: Number(r.order_qty) || 0 }],
+    };
+  };
+
+  const updateCardEdit = (id: string, patch: Record<string, any>) => {
+    setCardEdits((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] || getCardEdit(requests.find((x) => x.id === id)!)), ...patch },
+    }));
+  };
+
+  const handleCreateRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newParty.trim() || !newClub.trim()) return;
+
+    const itemsList: DesignRequestItem[] = [];
+    if (newPrintOnly) {
+      itemsList.push({ product: newPrintOnly, process: newPrintOnly, qty: 0 });
+    } else {
+      Object.entries(newSelectedGarments).forEach(([garment, proc]) => {
+        if (proc) itemsList.push({ product: garment, process: proc, qty: 0 });
+      });
+      if (newOthers.trim()) {
+        newOthers
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .forEach((other) => itemsList.push({ product: other, process: 'Sublimation', qty: 0 }));
+      }
+    }
+
+    if (itemsList.length === 0) {
+      alert('Please select at least one garment item or print work option.');
+      return;
+    }
+
+    setCreatingReq(true);
+    try {
+      const res = await fetch('/api/data/design-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_party: newParty.trim(),
+          club_name: newClub.trim(),
+          contact: newContact.trim(),
+          designer_id: currentUser.id,
+          designer_name: currentUser.name,
+          created_by: currentUser.id,
+          items: itemsList,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        flashNotice(`Design Request ${json.request.request_no} created under ${currentUser.name}.`);
+        setShowNewModal(false);
+        setNewParty('');
+        setNewClub('');
+        setNewContact('');
+        setNewOthers('');
+        setNewPrintOnly('');
+        setNewSelectedGarments({ Shirt: 'Sublimation' });
+        await loadAll();
+      } else {
+        alert(json.error || 'Could not create design request.');
+      }
+    } finally {
+      setCreatingReq(false);
+    }
+  };
+
+  const handlePatchRequest = async (id: string, payload: Record<string, any>, successMsg: string) => {
+    setActionBusyId(id);
+    try {
+      const res = await fetch('/api/data/design-requests', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          userId: currentUser.id,
+          userName: currentUser.name,
+          ...payload,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        flashNotice(json.jobNo ? `Allotted Job #${json.jobNo} successfully!` : successMsg);
+        await loadAll();
+      } else {
+        alert(json.error || 'Action failed.');
+      }
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   const handleUnlockApproval = async (inquiryId: string) => {
-    setUnlockingId(inquiryId);
+    setActionBusyId(inquiryId);
     try {
       const res = await fetch(`/api/data/inquiries/${inquiryId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientApprovalUnlocked: true }),
       });
-      if (res.ok) await loadAll();
+      if (res.ok) {
+        flashNotice('Client approval gate unlocked.');
+        await loadAll();
+      }
     } finally {
-      setUnlockingId(null);
+      setActionBusyId(null);
     }
   };
 
@@ -218,7 +444,7 @@ export function DesignerDashboardView() {
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className="space-y-6 max-w-[1580px] mx-auto pb-12"
     >
-      {/* Top Personalized Designer Header (Matches Owner & Coordinator Design) */}
+      {/* Top Personalized Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs">
         <div>
           <div className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
@@ -226,13 +452,17 @@ export function DesignerDashboardView() {
             <span>{todayStr}</span>
             <span>•</span>
             <span className="text-slate-700 dark:text-slate-300">{karachiTime || '...'}</span>
-            <span className="text-emerald-600 font-semibold">• Personal Design Desk ({currentUser.email})</span>
+            <span className="text-emerald-600 font-semibold">
+              • {isSupervisorView ? 'All Designers Overview' : `Private Desk (${currentUser.email})`}
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
             Aslam-o-Alaikum! {currentUser.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Private Design Workspace • Only inquiries assigned to {currentUser.name} • 8h first-reply countdown &amp; pre-print floor artwork
+            {isSupervisorView
+              ? 'Viewing all designers’ requests, close approvals, and website inquiry queues'
+              : `Design & Order Desk • Showing only requests & inquiries belonging to ${currentUser.name}`}
           </p>
         </div>
 
@@ -242,11 +472,24 @@ export function DesignerDashboardView() {
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search ref, client, garment..."
+              placeholder="Search Request #, Party, Club..."
               className="pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white w-56 focus:outline-none focus:border-slate-400"
             />
           </div>
-          <QuickPingButton defaultTargetRole="hamza" label="Ping Coordinator / Owner" compact={false} />
+
+          {!isCoordinator && (
+            <button
+              type="button"
+              onClick={() => setShowNewModal(true)}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+            >
+              <Plus className="w-4 h-4" />
+              New Design Request
+            </button>
+          )}
+
+          <QuickPingButton defaultTargetRole="owner" label="Ping Owner / Team" compact={false} />
+
           <button
             type="button"
             onClick={loadAll}
@@ -258,76 +501,144 @@ export function DesignerDashboardView() {
         </div>
       </div>
 
-      {/* 4 KPI Tiles */}
+      {notice && (
+        <div className="px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Printing & Heat Transfer Rework / Emergency Strip (Section 1.4 & 2.7 ONLY) */}
+      {printReworkAndEmergencies.length > 0 && (
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 space-y-2">
+          <div className="text-xs font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4" />
+            <span>Printing &amp; Heat Transfer Rework / Emergencies ({printReworkAndEmergencies.length})</span>
+          </div>
+          <div className="space-y-1.5">
+            {printReworkAndEmergencies.map((al, i) => (
+              <div
+                key={`${al.jobNo}-${al.stage}-${i}`}
+                className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-surface px-3.5 py-2 rounded-xl border border-rose-200/70 dark:border-rose-900/40 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-extrabold text-slate-900 dark:text-white">#{al.jobNo}</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{al.party}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                    {al.kind} • {al.stage}
+                  </span>
+                  <span className="text-slate-500">{al.detail}</span>
+                </div>
+                <Link
+                  href={`/jobs/${al.jobNo}`}
+                  className="text-xs font-bold text-rose-700 dark:text-rose-300 hover:underline"
+                >
+                  Open Job →
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4 Section 2.7 Clickable KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
-          onClick={() => setActiveTab('queue')}
-          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+          onClick={() => {
+            setActiveTab('requests');
+            setReqFilter('in_design');
+          }}
+          className={`p-5 rounded-2xl border text-left transition shadow-2xs cursor-pointer ${
+            activeTab === 'requests' && reqFilter === 'in_design'
+              ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30'
+              : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface hover:border-slate-400'
+          }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Needs 1st Reply (8h)</span>
-            <Clock className={`w-4 h-4 ${awaitingReplyCount > 0 ? 'text-amber-500' : 'text-slate-400'}`} />
+            <span>In Design</span>
+            <Palette className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
-            {awaitingReplyCount}
+            {inDesignRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Assigned to {currentUser.name}</div>
+          <div className="text-[11px] text-slate-500 mt-1">Pending, In Progress &amp; Hold</div>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab('queue')}
-          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+          onClick={() => {
+            setActiveTab('requests');
+            setReqFilter('awaiting_qty');
+          }}
+          className={`p-5 rounded-2xl border text-left transition shadow-2xs cursor-pointer ${
+            activeTab === 'requests' && reqFilter === 'awaiting_qty'
+              ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-950/30'
+              : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface hover:border-slate-400'
+          }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Active Mockups &amp; Proofs</span>
-            <LockOpen className="w-4 h-4 text-indigo-600" />
+            <span>Awaiting Client Qty</span>
+            <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
-            {activeDesignCount}
+            {awaitingQtyRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">{awaitingApprovalCount} unlocked for approval</div>
+          <div className="text-[11px] text-slate-500 mt-1">Approved • waiting on piece counts</div>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab('print_floor')}
-          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+          onClick={() => {
+            setActiveTab('requests');
+            setReqFilter('ready_job');
+          }}
+          className={`p-5 rounded-2xl border text-left transition shadow-2xs cursor-pointer ${
+            activeTab === 'requests' && reqFilter === 'ready_job'
+              ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30'
+              : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface hover:border-slate-400'
+          }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Printing &amp; Transfer Jobs</span>
-            <Printer className="w-4 h-4 text-purple-600" />
+            <span>Ready for Job Number</span>
+            <Hash className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
-            {printAndTransferJobs.length}
+            {readyForJobRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Active floor batches</div>
+          <div className="text-[11px] text-slate-500 mt-1">Qty confirmed • ready to allot</div>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab('queue')}
-          className="p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface text-left hover:border-slate-400 transition shadow-2xs cursor-pointer"
+          onClick={() => {
+            setActiveTab('requests');
+            setReqFilter('converted');
+          }}
+          className={`p-5 rounded-2xl border text-left transition shadow-2xs cursor-pointer ${
+            activeTab === 'requests' && reqFilter === 'converted'
+              ? 'border-slate-400 bg-slate-100/70 dark:bg-slate-800/40'
+              : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface hover:border-slate-400'
+          }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Design Approved</span>
+            <span>Converted to Job</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
-            {approvedCount}
+            {convertedRequests.length}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Completed &amp; handed off</div>
+          <div className="text-[11px] text-slate-500 mt-1">Hidden by default • click to view</div>
         </button>
       </div>
 
-      {/* Tab Navigation Bar */}
+      {/* Main Tabs Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'queue', label: `My Assigned Inquiries (${visibleInquiries.length})` },
-              { id: 'print_floor', label: `Print & Heat Transfer Queue (${printAndTransferJobs.length})` },
+              { id: 'requests', label: `Design Requests (${requests.filter((r) => r.design_status !== 'Converted').length})` },
+              { id: 'inquiries', label: `Website Inquiries (${visibleInquiries.length})` },
               { id: 'orders', label: `Catalog Order Artwork (${catalogOrders.length})` },
             ] as const
           ).map((tab) => (
@@ -346,28 +657,357 @@ export function DesignerDashboardView() {
           ))}
         </div>
 
-        {activeTab === 'queue' && isOwner && (
-          <label className="flex items-center gap-1.5 text-xs text-muted px-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showAllTeam}
-              onChange={(e) => setShowAllTeam(e.target.checked)}
-            />
-            Owner View: Show all designers
-          </label>
+        {activeTab === 'requests' && (
+          <div className="flex flex-wrap items-center gap-1 text-[11px]">
+            {(
+              [
+                { id: 'active', label: 'Active' },
+                { id: 'in_design', label: 'In Design' },
+                { id: 'awaiting_qty', label: 'Awaiting Qty' },
+                { id: 'ready_job', label: 'Ready for Job #' },
+                { id: 'converted', label: 'Converted' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setReqFilter(f.id)}
+                className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                  reqFilter === f.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
       {/* Tab Content */}
       {loading ? (
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface py-16 flex items-center justify-center text-sm text-slate-500 gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading {currentUser.name}&apos;s design workspace...
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading design desk...
         </div>
-      ) : activeTab === 'queue' ? (
+      ) : activeTab === 'requests' ? (
+        <div className="space-y-3">
+          {filteredRequests.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface p-14 text-center space-y-3">
+              <div className="text-sm text-slate-500">
+                No design requests in this filter yet.
+              </div>
+              {!isCoordinator && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(true)}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Create Your First Design Request
+                </button>
+              )}
+            </div>
+          ) : (
+            filteredRequests.map((req) => {
+              const isExpanded = expandedId === req.id;
+              const edit = getCardEdit(req);
+              const isBusy = actionBusyId === req.id;
+              const isConverted = req.design_status === 'Converted';
+              const isApproved = req.design_status === 'Approved';
+              const hasAllQty =
+                isApproved &&
+                Array.isArray(edit.items) &&
+                edit.items.length > 0 &&
+                edit.items.every((it: DesignRequestItem) => Number(it.qty) > 0);
+
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-2xs"
+                >
+                  {/* Card Header */}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                    className="w-full p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition cursor-pointer"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-extrabold text-sm text-slate-900 dark:text-white">
+                          {req.request_no}
+                        </span>
+                        <span className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                          {req.client_party}
+                        </span>
+                        {req.club_name && (
+                          <span className="text-xs text-slate-500">• {req.club_name}</span>
+                        )}
+                        <span
+                          className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
+                            req.design_status === 'Approved'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : req.design_status === 'Converted'
+                              ? 'bg-blue-100 text-blue-700'
+                              : req.design_status === 'Hold'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {req.design_status}
+                        </span>
+                        {req.close_status === 'pending' && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold inline-flex items-center gap-1">
+                            <Lock className="w-3 h-3" /> Close Requested
+                          </span>
+                        )}
+                        {isSupervisorView && req.designer_name && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold">
+                            Designer: {req.designer_name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {req.product || req.requirement}
+                        {Number(req.order_qty) > 0 ? ` • ${req.order_qty} pcs` : ''}
+                        {req.delivery_date ? ` • Delivery: ${req.delivery_date}` : ''}
+                        {` • Rev #${req.revision_no || 0}`}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-slate-400">
+                      <span className="font-mono">{req.created_at?.slice(0, 10)}</span>
+                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </div>
+                  </button>
+
+                  {/* Expanded Card Body */}
+                  {isExpanded && (
+                    <div className="p-4 sm:p-5 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/20 space-y-4 text-xs">
+                      {/* Close Request Banner */}
+                      {req.close_status === 'pending' && (
+                        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-rose-800 dark:text-rose-200 font-semibold">
+                            Close Requested — Reason: {req.close_reason}
+                            {req.close_note ? ` (${req.close_note})` : ''}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {isOwner ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handlePatchRequest(req.id, { action: 'approve_close' }, 'Close request approved.')}
+                                  className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
+                                >
+                                  Approve Close
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handlePatchRequest(req.id, { action: 'reject_close' }, 'Close request rejected.')}
+                                  className="px-3 py-1 rounded-lg border border-border bg-white dark:bg-slate-900 text-ink font-semibold cursor-pointer"
+                                >
+                                  Reject Close
+                                </button>
+                              </>
+                            ) : !isCoordinator ? (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handlePatchRequest(req.id, { action: 'withdraw_close' }, 'Close request withdrawn.')}
+                                className="px-3 py-1 rounded-lg border border-rose-300 bg-white text-rose-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" /> Withdraw Request
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Section A: Design Status & Revision (Read-only for Coordinator) */}
+                      {!isConverted && !isCoordinator && (
+                        <div className="p-4 rounded-xl border border-border bg-white dark:bg-surface space-y-3">
+                          <div className="font-mono text-[11px] font-bold uppercase text-muted">
+                            Design Progress &amp; Status
+                          </div>
+                          <div className="flex flex-wrap items-end gap-3">
+                            <div>
+                              <label className="block text-[10px] font-mono uppercase text-muted mb-1">Status</label>
+                              <select
+                                value={edit.design_status}
+                                onChange={(e) => updateCardEdit(req.id, { design_status: e.target.value })}
+                                className="px-3 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink text-xs"
+                              >
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Proof Uploaded">Proof Uploaded</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Hold">Hold</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-mono uppercase text-muted mb-1">Revision #</label>
+                              <input
+                                type="number"
+                                min={0}
+                                value={edit.revision_no}
+                                onChange={(e) => updateCardEdit(req.id, { revision_no: Number(e.target.value) })}
+                                className="w-20 px-3 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-mono text-xs"
+                              />
+                            </div>
+                            {edit.design_status === 'Hold' && (
+                              <>
+                                <div>
+                                  <label className="block text-[10px] font-mono uppercase text-muted mb-1">Hold Reason</label>
+                                  <select
+                                    value={edit.hold_reason}
+                                    onChange={(e) => updateCardEdit(req.id, { hold_reason: e.target.value })}
+                                    className="px-3 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink text-xs"
+                                  >
+                                    {HOLD_REASONS.map((hr) => (
+                                      <option key={hr} value={hr}>{hr}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="flex-1 min-w-[180px]">
+                                  <label className="block text-[10px] font-mono uppercase text-muted mb-1">Hold Note</label>
+                                  <input
+                                    value={edit.hold_note}
+                                    onChange={(e) => updateCardEdit(req.id, { hold_note: e.target.value })}
+                                    placeholder="Details..."
+                                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink text-xs"
+                                  />
+                                </div>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handlePatchRequest(
+                                  req.id,
+                                  {
+                                    action: 'save_design',
+                                    design_status: edit.design_status,
+                                    revision_no: edit.revision_no,
+                                    hold_reason: edit.hold_reason,
+                                    hold_note: edit.hold_note,
+                                  },
+                                  `Saved design status (${edit.design_status}).`
+                                )
+                              }
+                              className="px-3.5 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <Save className="w-3.5 h-3.5" /> Save Design
+                            </button>
+
+                            {req.close_status !== 'pending' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setClosingReqId(req.id);
+                                  setCloseReason('No Reply');
+                                  setCloseNote('');
+                                }}
+                                className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                              >
+                                <Lock className="w-3.5 h-3.5" /> Request Close
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Section B: Client-Confirmed Qty & Delivery Date (after Approved) */}
+                      {isApproved && !isCoordinator && (
+                        <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-surface space-y-3">
+                          <div className="font-mono text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                            Client-Confirmed Order Quantities &amp; Delivery Date
+                          </div>
+                          <div className="space-y-2">
+                            {edit.items.map((it: DesignRequestItem, idx: number) => (
+                              <div key={`${it.product}-${idx}`} className="flex flex-wrap items-center gap-3">
+                                <span className="w-40 font-semibold text-ink">{it.product}</span>
+                                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono">
+                                  {it.process}
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={it.qty}
+                                  onChange={(e) => {
+                                    const nextItems = edit.items.map((x: DesignRequestItem, j: number) =>
+                                      j === idx ? { ...x, qty: Number(e.target.value) } : x
+                                    );
+                                    updateCardEdit(req.id, { items: nextItems });
+                                  }}
+                                  placeholder="Qty"
+                                  className="w-24 px-2.5 py-1 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 font-mono text-xs"
+                                />
+                                <span className="text-muted">pcs</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap items-end gap-3 pt-1">
+                            <div>
+                              <label className="block text-[10px] font-mono uppercase text-muted mb-1">Delivery Date</label>
+                              <input
+                                type="date"
+                                value={edit.delivery_date}
+                                onChange={(e) => updateCardEdit(req.id, { delivery_date: e.target.value })}
+                                className="px-3 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 font-mono text-xs"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handlePatchRequest(
+                                  req.id,
+                                  {
+                                    action: 'save_qty',
+                                    items: edit.items,
+                                    delivery_date: edit.delivery_date,
+                                  },
+                                  'Confirmed quantities saved.'
+                                )
+                              }
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Save Qty
+                            </button>
+
+                            {hasAllQty && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handlePatchRequest(
+                                    req.id,
+                                    { action: 'allot_job', delivery_date: edit.delivery_date },
+                                    'Job number allotted!'
+                                  )
+                                }
+                                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer ml-auto"
+                              >
+                                <Hash className="w-3.5 h-3.5" /> Allot Job Number
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : activeTab === 'inquiries' ? (
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
           {visibleInquiries.length === 0 ? (
             <div className="p-14 text-center text-sm text-slate-500">
-              No customer inquiries are currently assigned to {currentUser.name}.
+              No website inquiries are currently assigned to {currentUser.name}.
             </div>
           ) : (
             <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -376,9 +1016,8 @@ export function DesignerDashboardView() {
                 const assignedMs = inq.assigned_at ? new Date(inq.assigned_at).getTime() : createdMs;
                 const masterDiffMs = createdMs + 24 * 3600 * 1000 - nowMs;
                 const desDiffMs = assignedMs + 8 * 3600 * 1000 - nowMs;
-                const hasReplied = Boolean(inq.first_response_at);
                 const isDone =
-                  hasReplied ||
+                  Boolean(inq.first_response_at) ||
                   ['design_approved', 'pending_quotation', 'quoted', 'completed'].includes(inq.status || '');
 
                 return (
@@ -400,21 +1039,15 @@ export function DesignerDashboardView() {
                           </span>
                         )}
                       </div>
-
                       <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                         {inq.user?.company_name || inq.user?.full_name || 'Customer'} •{' '}
                         {inq.garment_type || 'Custom Apparel'} •{' '}
                         <strong className="text-slate-900 dark:text-white">{inq.quantity || 0} pcs</strong>
                       </div>
-
                       <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono pt-1">
                         <span
                           className={`inline-flex items-center gap-1 font-bold ${
-                            isDone
-                              ? 'text-emerald-600'
-                              : desDiffMs <= 0
-                              ? 'text-rose-600'
-                              : 'text-amber-600'
+                            isDone ? 'text-emerald-600' : desDiffMs <= 0 ? 'text-rose-600' : 'text-amber-600'
                           }`}
                         >
                           {isDone ? (
@@ -429,7 +1062,6 @@ export function DesignerDashboardView() {
                             </>
                           )}
                         </span>
-
                         {!isDone && (
                           <span className="text-slate-400">
                             • 24h Total: {masterDiffMs > 0 ? `${formatHMS(masterDiffMs)} left` : `Overdue ${formatHMS(masterDiffMs)}`}
@@ -440,10 +1072,11 @@ export function DesignerDashboardView() {
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {!inq.client_approval_unlocked &&
+                        !isCoordinator &&
                         ['pending_designer', 'in_design'].includes(inq.status || '') && (
                           <button
                             type="button"
-                            disabled={unlockingId === inq.id}
+                            disabled={actionBusyId === inq.id}
                             onClick={() => handleUnlockApproval(inq.id)}
                             className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-400 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                           >
@@ -459,70 +1092,6 @@ export function DesignerDashboardView() {
                         Open Chat &amp; Mockups
                       </Link>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : activeTab === 'print_floor' ? (
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Factory className="w-4 h-4 text-purple-600" />
-              Active Sublimation Printing &amp; Heat Transfer Batches
-            </h2>
-            <div className="flex items-center gap-2 text-xs">
-              <Link
-                href="/stations/printing"
-                className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold hover:underline"
-              >
-                Printing Station →
-              </Link>
-              <Link
-                href="/stations/heat-transfer"
-                className="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-semibold hover:underline"
-              >
-                Heat Transfer →
-              </Link>
-            </div>
-          </div>
-          {printAndTransferJobs.length === 0 ? (
-            <div className="p-12 text-center text-sm text-slate-500">
-              No active batches currently sitting at Printing or Heat Transfer.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
-              {printAndTransferJobs.map((job) => {
-                const jNo = job.job_no ?? job.jobNo;
-                const first = job.items?.[0];
-                return (
-                  <div key={jNo} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-extrabold text-sm text-slate-900 dark:text-white">
-                          #{jNo}
-                        </span>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-semibold capitalize">
-                          {job.currentStage}
-                        </span>
-                        {(job.priority === 'Urgent' || job.priority === 'Emergency') && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">
-                            {job.priority}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1">
-                        {job.party} • {first?.product || 'Garment Set'} ({job.totalQty || first?.qty || 0} pcs) • Delivery:{' '}
-                        {job.delivery_date || 'TBD'}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/jobs/${jNo}`}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-                    >
-                      Open Job Card →
-                    </Link>
                   </div>
                 );
               })}
@@ -568,6 +1137,252 @@ export function DesignerDashboardView() {
           )}
         </div>
       )}
+
+      {/* + New Design Request Modal (Portal) */}
+      {mounted &&
+        showNewModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+            onClick={() => setShowNewModal(false)}
+          >
+            <div
+              className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-white dark:bg-surface p-6 shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-indigo-600 font-bold">
+                    Design &amp; Order Desk • {currentUser.name}
+                  </div>
+                  <h3 className="text-base font-extrabold text-ink">New Offline / WhatsApp Design Request</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(false)}
+                  className="p-1.5 rounded-xl border border-border hover:bg-slate-100 dark:hover:bg-slate-800 text-muted cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateRequest} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-mono font-bold uppercase text-muted mb-1">
+                      Client / Party Name *
+                    </label>
+                    <input
+                      required
+                      value={newParty}
+                      onChange={(e) => setNewParty(e.target.value)}
+                      placeholder="e.g. Zee Sports UK"
+                      className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono font-bold uppercase text-muted mb-1">
+                      Club / Team Name *
+                    </label>
+                    <input
+                      required
+                      value={newClub}
+                      onChange={(e) => setNewClub(e.target.value)}
+                      placeholder="e.g. Yorkshire Cricket Club"
+                      className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 text-ink"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono font-bold uppercase text-muted mb-1">
+                    Contact (WhatsApp / Phone / Email)
+                  </label>
+                  <input
+                    value={newContact}
+                    onChange={(e) => setNewContact(e.target.value)}
+                    placeholder="Optional contact info"
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 text-ink"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-mono font-bold uppercase text-muted">
+                    Garment Items &amp; Process (Sublimation vs Cut &amp; Sew)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {GARMENT_CHECKLIST.map((g) => {
+                      const checked = Boolean(newSelectedGarments[g]);
+                      return (
+                        <div
+                          key={g}
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-border bg-slate-50/70 dark:bg-slate-900/50"
+                        >
+                          <label className="flex items-center gap-2 font-semibold text-ink cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={Boolean(newPrintOnly)}
+                              onChange={(e) => {
+                                setNewSelectedGarments((prev) => {
+                                  const next = { ...prev };
+                                  if (e.target.checked) next[g] = 'Sublimation';
+                                  else delete next[g];
+                                  return next;
+                                });
+                              }}
+                            />
+                            <span>{g}</span>
+                          </label>
+                          {checked && !newPrintOnly && (
+                            <select
+                              value={newSelectedGarments[g]}
+                              onChange={(e) =>
+                                setNewSelectedGarments((prev) => ({ ...prev, [g]: e.target.value }))
+                              }
+                              className="px-2 py-0.5 rounded border border-border bg-white dark:bg-slate-800 text-[11px]"
+                            >
+                              <option value="Sublimation">Sublimation</option>
+                              <option value="Cut & Sew">Cut &amp; Sew</option>
+                            </select>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono font-bold uppercase text-muted mb-1">
+                    Others (comma-separated)
+                  </label>
+                  <input
+                    value={newOthers}
+                    disabled={Boolean(newPrintOnly)}
+                    onChange={(e) => setNewOthers(e.target.value)}
+                    placeholder="e.g. Cap, Bib, Tracksuit"
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 text-ink disabled:opacity-50"
+                  />
+                </div>
+
+                <div className="p-3 rounded-xl border border-border bg-slate-50 dark:bg-slate-900/60 space-y-1.5">
+                  <div className="text-[10px] font-mono font-bold uppercase text-muted">
+                    Or Print Work Only (Skips stitching/finishing stages)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNewPrintOnly('')}
+                      className={`px-3 py-1 rounded-lg border font-semibold cursor-pointer ${
+                        !newPrintOnly ? 'bg-slate-900 text-white' : 'bg-white dark:bg-slate-800 border-border'
+                      }`}
+                    >
+                      Full Garment
+                    </button>
+                    {PRINT_ONLY_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setNewPrintOnly(opt)}
+                        className={`px-3 py-1 rounded-lg border font-semibold cursor-pointer ${
+                          newPrintOnly === opt ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-800 border-border'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewModal(false)}
+                    className="px-4 py-2 rounded-xl border border-border text-muted font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingReq}
+                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {creatingReq ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                    Create Request
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Request Close Modal (Portal) */}
+      {mounted &&
+        closingReqId &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+            onClick={() => setClosingReqId(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-border bg-white dark:bg-surface p-6 shadow-2xl space-y-4 text-xs"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-base font-extrabold text-ink">Request to Close Design</h3>
+              <p className="text-muted">
+                Closing a design request requires Owner approval. Select a reason below:
+              </p>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-muted mb-1">Reason</label>
+                <select
+                  value={closeReason}
+                  onChange={(e) => setCloseReason(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900"
+                >
+                  {CLOSE_REASONS.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-muted mb-1">Note (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={closeNote}
+                  onChange={(e) => setCloseNote(e.target.value)}
+                  placeholder="Short explanation for Owner..."
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setClosingReqId(null)}
+                  className="px-4 py-2 rounded-xl border border-border text-muted font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const targetId = closingReqId;
+                    setClosingReqId(null);
+                    await handlePatchRequest(
+                      targetId,
+                      { action: 'request_close', close_reason: closeReason, close_note: closeNote },
+                      'Close request submitted to Owner.'
+                    );
+                  }}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
+                >
+                  Submit Close Request
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </motion.div>
   );
 }
