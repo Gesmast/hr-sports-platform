@@ -288,6 +288,8 @@ export async function PATCH(request: Request) {
           quotation_status: 'Quotation Pending',
           priority: 'Normal',
           billing_status: 'Bill Pending',
+          created_by: userId || dr.designer_id || dr.created_by || null,
+          updated_by: userId || dr.designer_id || dr.created_by || null,
         })
         .select()
         .single();
@@ -317,6 +319,8 @@ export async function PATCH(request: Request) {
         .update({
           design_status: 'Converted',
           delivery_date: deliveryDate,
+          job_id: createdJob.id,
+          job_no: nextJobNo,
           updated_by: userId || null,
           updated_at: nowIso,
         })

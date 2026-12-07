@@ -13,8 +13,50 @@ function getAdminClient() {
   });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const role = (searchParams.get('role') || '').toLowerCase();
+  const userId = searchParams.get('userId') || '';
+
   const result = await getRealJobs(500);
+
+  // For any Designer account (role === 'usman'), show ONLY jobs created by / linked to that specific designer
+  if (role === 'usman' && userId) {
+    const sb = getAdminClient();
+    const [{ data: myDrs }, { data: myInqs }] = await Promise.all([
+      sb
+        .from('design_requests')
+        .select('id')
+        .or(`created_by.eq.${userId},designer_id.eq.${userId}`),
+      sb
+        .from('inquiries')
+        .select('id')
+        .eq('assigned_designer_id', userId),
+    ]);
+
+    const myDrIds = new Set((myDrs || []).map((r: any) => r.id));
+    const myInqIds = new Set((myInqs || []).map((i: any) => i.id));
+
+    const scopedJobs = (result.jobs || []).filter((j: any) => {
+      if (j.created_by && j.created_by === userId) return true;
+      if (j.design_request_id && myDrIds.has(j.design_request_id)) return true;
+      if (j.inquiry_id && myInqIds.has(j.inquiry_id)) return true;
+      return false;
+    });
+
+    const activeCount = scopedJobs.filter((j: any) => j.isActive).length;
+    const dispatchedCount = scopedJobs.filter((j: any) => !j.isActive).length;
+
+    return NextResponse.json({
+      ...result,
+      jobs: scopedJobs,
+      totalCount: scopedJobs.length,
+      activeCount,
+      dispatchedCount,
+      count: scopedJobs.length,
+    });
+  }
+
   return NextResponse.json({
     ...result,
     count: result.totalCount,

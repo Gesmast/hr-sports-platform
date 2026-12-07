@@ -184,10 +184,11 @@ export function DesignerDashboardView() {
     setLoading(true);
     try {
       const drUrl = `/api/data/design-requests?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
+      const jobsUrl = `/api/data/jobs?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
       const [drRes, inqRes, jobRes, ordRes] = await Promise.all([
         fetch(drUrl),
         fetch('/api/data/inquiries'),
-        fetch('/api/data/jobs'),
+        fetch(jobsUrl),
         fetch('/api/admin/orders/pending'),
       ]);
       const drJson = await drRes.json();
@@ -513,7 +514,44 @@ export function DesignerDashboardView() {
         </div>
       )}
 
-      {/* Printing & Heat Transfer Rework / Emergency Strip (Section 1.4 & 2.7 ONLY) */}
+      {/* Printing & Heat Transfer Rework / Emergency Strip + Quick Station Spotlight */}
+      <div className="rounded-2xl border border-purple-200/80 dark:border-purple-900/60 bg-gradient-to-r from-indigo-50/70 via-white to-purple-50/70 dark:from-indigo-950/30 dark:via-surface dark:to-purple-950/30 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+        <div className="space-y-1">
+          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+            <Flame className="w-3.5 h-3.5" />
+            <span>
+              {tr(
+                'Sublimation Printing & Heat Transfer Hub',
+                'سبلیمیشن پرنٹنگ اور ہیٹ ٹرانسفر مرکز',
+                'Sublimation Printing aur Heat Transfer Hub'
+              )}
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {tr(
+              `${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} of your jobs in Printing • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} in Heat Transfer • ${printReworkAndEmergencies.length} Rework / Emergency alerts`,
+              `آپ کے ${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} جابز پرنٹنگ میں • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} ہیٹ ٹرانسفر میں • ${printReworkAndEmergencies.length} ری ورک / ایمرجنسی الرٹس`,
+              `Aap ke ${floorJobs.filter((j) => (j.currentStage || '').toLowerCase() === 'printing').length} jobs Printing mein • ${floorJobs.filter((j) => ['heattransfer', 'heat_transfer'].includes((j.currentStage || '').toLowerCase())).length} Heat Transfer mein • ${printReworkAndEmergencies.length} Rework / Emergency alerts`
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/stations/printing"
+            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs"
+          >
+            {tr('Printing Station →', 'پرنٹنگ سٹیشن →', 'Printing Station →')}
+          </Link>
+          <Link
+            href="/stations/heat-transfer"
+            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-2xs"
+          >
+            {tr('Heat Transfer Press →', 'ہیٹ ٹرانسفر پریس →', 'Heat Transfer Press →')}
+          </Link>
+        </div>
+      </div>
+
       {printReworkAndEmergencies.length > 0 && (
         <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 space-y-2">
           <div className="text-xs font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1.5">

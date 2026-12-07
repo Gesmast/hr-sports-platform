@@ -82,10 +82,10 @@ export default function MasterJobsPage() {
   useEffect(() => {
     setPriorityFilter('all');
     setStatusFilter('active');
-    setStageFilter(isDesigner ? 'printing' : 'all');
+    setStageFilter('all');
     setTargetFilter('all');
     setBillingFilter('all');
-  }, [currentRole, isDesigner]);
+  }, [currentRole]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -107,7 +107,8 @@ export default function MasterJobsPage() {
   const loadJobs = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/data/jobs');
+      const url = `/api/data/jobs?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         const list = data.jobs || [];
@@ -162,7 +163,7 @@ export default function MasterJobsPage() {
 
   useEffect(() => {
     loadJobs();
-  }, []);
+  }, [currentRole, currentUser.id]);
 
   const stageCounts = useMemo(() => {
     const map: Record<string, number> = {};
