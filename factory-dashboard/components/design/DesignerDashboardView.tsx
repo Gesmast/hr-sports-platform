@@ -113,12 +113,13 @@ const CLOSE_REASONS = ['No Reply', 'Rate Issue', 'Design Not Liked', 'Went Elsew
 const HOLD_REASONS = ['Client', 'Material Short', 'Payment Pending', 'Other'];
 
 export function DesignerDashboardView() {
-  const { currentUser, currentRole } = useRole();
+  const { currentUser, currentRole, staffList } = useRole();
   const { isUrdu, isRoman } = useI18n();
   const isOwner = currentRole === 'owner';
   const isCoordinator = currentRole === 'hamza';
   const isSupervisorView = isOwner || isCoordinator;
   const tr = (en: string, ur: string, ro: string) => (isUrdu ? ur : isRoman ? ro : en);
+  const [selectedDesignerId, setSelectedDesignerId] = useState<string>('all');
 
   const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders' | 'history'>('requests');
   const [reqFilter, setReqFilter] = useState<'active' | 'in_design' | 'awaiting_qty' | 'ready_job' | 'converted'>('active');
@@ -338,8 +339,89 @@ export function DesignerDashboardView() {
     [dateRange, customFrom, customTo]
   );
 
+  // Dynamic list of all users with the Designer role (supports adding new designers anytime)
+  const allDesigners = useMemo(
+    () => staffList.filter((s) => s.role === 'usman'),
+    [staffList]
+  );
+
+  // Per-Designer Leaderboard & Executive Report Metrics (Owner View)
+  const designerLeaderboard = useMemo(() => {
+    if (!isOwner) return [];
+    const rows = allDesigners.map((d) => {
+      const dReqs = requests.filter(
+        (r) =>
+          isInDateRange(r.created_at) &&
+          (r.designer_id === d.id ||
+            r.created_by === d.id ||
+            (r.designer_name || '').toLowerCase() === d.name.toLowerCase())
+      );
+      const dInqs = inquiries.filter(
+        (i) => isInDateRange(i.created_at) && i.assigned_designer_id === d.id
+      );
+      const dActs = activities.filter(
+        (a) => isInDateRange(a.created_at) && a.user_id === d.id
+      );
+
+      const activeQueue = dReqs.filter((r) =>
+        ['Pending', 'In Progress', 'Proof Uploaded', 'Hold'].includes(r.design_status)
+      ).length;
+      const created = dReqs.length;
+      const approved = dReqs.filter(
+        (r) => r.design_status === 'Approved' || r.design_status === 'Converted'
+      ).length;
+      const converted = dReqs.filter((r) => r.design_status === 'Converted').length;
+      const totalPieces = dReqs
+        .filter((r) => r.design_status === 'Converted' || r.design_status === 'Approved')
+        .reduce((s, r) => s + (Number(r.order_qty) || 0), 0);
+      const conversionPct = created > 0 ? Math.round((converted / created) * 100) : 0;
+      const avgRevisions =
+        created > 0
+          ? (dReqs.reduce((s, r) => s + (Number(r.revision_no) || 0), 0) / created).toFixed(1)
+          : '0.0';
+
+      const replied = dInqs.filter((i) => Boolean(i.first_response_at));
+      const onTime8h = replied.filter((i) => {
+        const start = i.assigned_at
+          ? new Date(i.assigned_at).getTime()
+          : new Date(i.created_at || 0).getTime();
+        return new Date(i.first_response_at || 0).getTime() - start <= 8 * 3600 * 1000;
+      }).length;
+      const onTimePct = replied.length > 0 ? Math.round((onTime8h / replied.length) * 100) : 100;
+
+      const score = converted * 30 + approved * 15 + created * 5 + Math.round(onTimePct * 0.5);
+
+      return {
+        id: d.id,
+        name: d.name,
+        email: d.email || '',
+        activeQueue,
+        created,
+        approved,
+        converted,
+        totalPieces,
+        conversionPct,
+        avgRevisions,
+        onTimePct,
+        loggedActions: dActs.length,
+        score,
+      };
+    });
+
+    return rows.sort((a, b) => b.score - a.score || b.converted - a.converted || b.created - a.created);
+  }, [isOwner, allDesigners, requests, inquiries, activities, isInDateRange]);
+
   const filteredRequests = useMemo(() => {
     let base = requests.filter((r) => isInDateRange(r.created_at));
+    if (isOwner && selectedDesignerId !== 'all') {
+      const targetDesigner = allDesigners.find((d) => d.id === selectedDesignerId);
+      base = base.filter(
+        (r) =>
+          r.designer_id === selectedDesignerId ||
+          r.created_by === selectedDesignerId ||
+          (targetDesigner && (r.designer_name || '').toLowerCase() === targetDesigner.name.toLowerCase())
+      );
+    }
     if (reqFilter === 'active') {
       base = base.filter((r) => r.design_status !== 'Converted' && r.design_status !== 'Rejected');
     } else if (reqFilter === 'in_design') {
@@ -374,7 +456,7 @@ export function DesignerDashboardView() {
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [requests, reqFilter, searchQuery, sortBy, isInDateRange]);
+  }, [requests, reqFilter, searchQuery, sortBy, isInDateRange, isOwner, selectedDesignerId, allDesigners]);
 
   // Monthly / Date-Scoped Performance KPIs for Audit Reports & Leaderboards
   const performanceMetrics = useMemo(() => {
@@ -619,6 +701,133 @@ export function DesignerDashboardView() {
         <div className="px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Owner Executive Design Department Report & Leaderboard */}
+      {isOwner && (
+        <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/60 bg-white dark:bg-surface overflow-hidden shadow-xs">
+          <div className="px-5 py-4 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/70 dark:from-indigo-950/30 dark:via-surface dark:to-violet-950/20 border-b border-indigo-200/60 dark:border-indigo-900/50 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+                {tr('Executive Owner Report', 'مالک کی ایگزیکٹو رپورٹ', 'Owner Executive Report')}
+              </div>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                {tr(
+                  'Design Team Performance & Leaderboard',
+                  'ڈیزائن ٹیم کی کارکردگی اور لیڈر بورڈ',
+                  'Design Team Performance aur Leaderboard'
+                )}
+              </h2>
+            </div>
+
+            {/* Filter pills to personalize the view for any single designer */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedDesignerId('all')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
+                  selectedDesignerId === 'all'
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                }`}
+              >
+                {tr('All Designers', 'تمام ڈیزائنرز', 'Tamam Designers')}
+              </button>
+              {allDesigners.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setSelectedDesignerId(d.id)}
+                  className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
+                    selectedDesignerId === d.id
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  {d.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/50 text-[10px] font-mono uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
+                <tr>
+                  <th className="px-5 py-3 font-bold">{tr('Rank & Designer', 'درجہ اور ڈیزائنر', 'Rank & Designer')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Active', 'جاری', 'Active')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Created', 'بنائے', 'Banaye')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Approved', 'منظور', 'Approved')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Jobs (Conv %)', 'جابز (%)', 'Jobs (%)')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Pieces', 'پیسز', 'Pieces')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('8h On-Time', '8 گھنٹے جواب', '8h On-Time')}</th>
+                  <th className="px-4 py-3 font-bold text-center">{tr('Avg Rev', 'اوسط ریویژن', 'Avg Rev')}</th>
+                  <th className="px-5 py-3 font-bold text-right">{tr('Logs', 'لاگز', 'Logs')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                {designerLeaderboard.map((row, idx) => {
+                  const isSelected = selectedDesignerId === row.id;
+                  return (
+                    <tr
+                      key={row.id}
+                      onClick={() => setSelectedDesignerId(isSelected ? 'all' : row.id)}
+                      className={`cursor-pointer transition ${
+                        isSelected
+                          ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30'
+                      }`}
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`w-6 h-6 rounded-full font-mono text-[11px] font-black flex items-center justify-center ${
+                              idx === 0
+                                ? 'bg-amber-100 text-amber-800'
+                                : idx === 1
+                                ? 'bg-slate-200 text-slate-700'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <div>
+                            <div className="font-bold text-slate-900 dark:text-white">{row.name}</div>
+                            <div className="text-[10px] font-mono text-slate-400">{row.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-center font-mono font-bold text-indigo-600">{row.activeQueue}</td>
+                      <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 dark:text-white">{row.created}</td>
+                      <td className="px-4 py-3.5 text-center font-mono font-bold text-emerald-600">{row.approved}</td>
+                      <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 dark:text-white">
+                        {row.converted} <span className="text-slate-400 font-normal">({row.conversionPct}%)</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
+                        {row.totalPieces}
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold ${
+                            row.onTimePct >= 90
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : row.onTimePct >= 75
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-700'
+                          }`}
+                        >
+                          {row.onTimePct}%
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center font-mono text-slate-600 dark:text-slate-300">{row.avgRevisions}</td>
+                      <td className="px-5 py-3.5 text-right font-mono text-slate-500">{row.loggedActions}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
