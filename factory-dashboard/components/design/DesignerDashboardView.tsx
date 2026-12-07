@@ -120,10 +120,13 @@ export function DesignerDashboardView() {
   const isSupervisorView = isOwner || isCoordinator;
   const tr = (en: string, ur: string, ro: string) => (isUrdu ? ur : isRoman ? ro : en);
 
-  const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders' | 'history'>('requests');
   const [reqFilter, setReqFilter] = useState<'active' | 'in_design' | 'awaiting_qty' | 'ready_job' | 'converted'>('active');
+  const [dateRange, setDateRange] = useState<'all' | 'this_month' | 'last_month' | 'this_week'>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'delivery'>('newest');
   const [searchQuery, setSearchQuery] = useState('');
   const [requests, setRequests] = useState<DesignRequestRow[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [inquiries, setInquiries] = useState<DesignerInquiryRow[]>([]);
   const [floorJobs, setFloorJobs] = useState<FloorJobRow[]>([]);
   const [catalogOrders, setCatalogOrders] = useState<CatalogOrderSpecRow[]>([]);
@@ -197,6 +200,7 @@ export function DesignerDashboardView() {
       const ordJson = await ordRes.json();
 
       setRequests(drJson.requests || []);
+      setActivities(drJson.activities || []);
       setInquiries(inqJson.inquiries || []);
       setFloorJobs(jobJson.jobs || []);
       setCatalogOrders(ordJson.orders || []);
@@ -285,23 +289,43 @@ export function DesignerDashboardView() {
     [requests]
   );
 
+  const isInDateRange = useCallback(
+    (iso?: string | null) => {
+      if (dateRange === 'all' || !iso) return true;
+      const d = new Date(iso);
+      const now = new Date();
+      if (dateRange === 'this_week') {
+        return now.getTime() - d.getTime() <= 7 * 86400 * 1000;
+      }
+      if (dateRange === 'this_month') {
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }
+      if (dateRange === 'last_month') {
+        const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        return d.getFullYear() === last.getFullYear() && d.getMonth() === last.getMonth();
+      }
+      return true;
+    },
+    [dateRange]
+  );
+
   const filteredRequests = useMemo(() => {
-    let base = requests;
+    let base = requests.filter((r) => isInDateRange(r.created_at));
     if (reqFilter === 'active') {
-      base = requests.filter((r) => r.design_status !== 'Converted' && r.design_status !== 'Rejected');
+      base = base.filter((r) => r.design_status !== 'Converted' && r.design_status !== 'Rejected');
     } else if (reqFilter === 'in_design') {
-      base = inDesignRequests;
+      base = base.filter((r) => ['Pending', 'In Progress', 'Proof Uploaded', 'Hold'].includes(r.design_status));
     } else if (reqFilter === 'awaiting_qty') {
-      base = awaitingQtyRequests;
+      base = base.filter((r) => r.design_status === 'Approved' && !(Number(r.order_qty) > 0));
     } else if (reqFilter === 'ready_job') {
-      base = readyForJobRequests;
+      base = base.filter((r) => r.design_status === 'Approved' && Number(r.order_qty) > 0);
     } else if (reqFilter === 'converted') {
-      base = convertedRequests;
+      base = base.filter((r) => r.design_status === 'Converted');
     }
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
-      return base.filter(
+      base = base.filter(
         (r) =>
           r.request_no?.toLowerCase().includes(q) ||
           r.client_party?.toLowerCase().includes(q) ||
@@ -309,8 +333,63 @@ export function DesignerDashboardView() {
           (r.designer_name || '').toLowerCase().includes(q)
       );
     }
-    return base;
-  }, [requests, reqFilter, inDesignRequests, awaitingQtyRequests, readyForJobRequests, convertedRequests, searchQuery]);
+
+    return [...base].sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+      if (sortBy === 'delivery') {
+        const da = a.delivery_date ? new Date(a.delivery_date).getTime() : Number.MAX_SAFE_INTEGER;
+        const db = b.delivery_date ? new Date(b.delivery_date).getTime() : Number.MAX_SAFE_INTEGER;
+        return da - db;
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+  }, [requests, reqFilter, searchQuery, sortBy, isInDateRange]);
+
+  // Monthly / Date-Scoped Performance KPIs for Audit Reports & Leaderboards
+  const performanceMetrics = useMemo(() => {
+    const scopedReqs = requests.filter((r) => isInDateRange(r.created_at));
+    const scopedInqs = visibleInquiries.filter((i) => isInDateRange(i.created_at));
+    const scopedActs = activities.filter((a) => isInDateRange(a.created_at));
+
+    const created = scopedReqs.length;
+    const approved = scopedReqs.filter((r) => r.design_status === 'Approved' || r.design_status === 'Converted').length;
+    const converted = scopedReqs.filter((r) => r.design_status === 'Converted').length;
+    const totalPieces = scopedReqs
+      .filter((r) => r.design_status === 'Converted' || r.design_status === 'Approved')
+      .reduce((s, r) => s + (Number(r.order_qty) || 0), 0);
+    const conversionPct = created > 0 ? Math.round((converted / created) * 100) : 0;
+    const avgRevisions =
+      created > 0
+        ? (scopedReqs.reduce((s, r) => s + (Number(r.revision_no) || 0), 0) / created).toFixed(1)
+        : '0.0';
+
+    const repliedInqs = scopedInqs.filter((i) => Boolean(i.first_response_at));
+    const onTime8h = repliedInqs.filter((i) => {
+      const start = i.assigned_at ? new Date(i.assigned_at).getTime() : new Date(i.created_at || 0).getTime();
+      const rep = new Date(i.first_response_at || 0).getTime();
+      return rep - start <= 8 * 3600 * 1000;
+    }).length;
+    const onTimePct = repliedInqs.length > 0 ? Math.round((onTime8h / repliedInqs.length) * 100) : 100;
+
+    const completedHistory = scopedReqs.filter((r) =>
+      ['Approved', 'Converted', 'Rejected'].includes(r.design_status)
+    );
+
+    return {
+      created,
+      approved,
+      converted,
+      totalPieces,
+      conversionPct,
+      avgRevisions,
+      onTimePct,
+      loggedActions: scopedActs.length,
+      completedHistory,
+      scopedActs,
+    };
+  }, [requests, visibleInquiries, activities, isInDateRange]);
 
   const getCardEdit = (r: DesignRequestRow) => {
     if (cardEdits[r.id]) return cardEdits[r.id];
@@ -700,6 +779,10 @@ export function DesignerDashboardView() {
                 id: 'orders',
                 label: `${tr('Catalog Order Artwork', 'کیٹلاگ آرڈر آرٹ ورک', 'Catalog Order Artwork')} (${catalogOrders.length})`,
               },
+              {
+                id: 'history',
+                label: `${tr('History & My KPIs', 'ہسٹری اور کارکردگی', 'History aur Performance')} (${performanceMetrics.completedHistory.length})`,
+              },
             ] as const
           ).map((tab) => (
             <button
@@ -715,6 +798,30 @@ export function DesignerDashboardView() {
               {tab.label}
             </button>
           ))}
+        </div>
+
+        {/* Date Filter & Sort Controls */}
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <select
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value as any)}
+            className="px-2.5 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-semibold"
+          >
+            <option value="all">{tr('All Dates', 'تمام تاریخیں', 'Tamam Dates')}</option>
+            <option value="this_month">{tr('This Month', 'اس ماہ', 'Is Mahine')}</option>
+            <option value="last_month">{tr('Last Month', 'پچھلا ماہ', 'Pichle Mahine')}</option>
+            <option value="this_week">{tr('Last 7 Days', 'پچھلے 7 دن', 'Pichle 7 Din')}</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="px-2.5 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-semibold"
+          >
+            <option value="newest">{tr('Sort: Newest', 'ترتیب: تازہ ترین', 'Sort: Naya Pehle')}</option>
+            <option value="oldest">{tr('Sort: Oldest', 'ترتیب: پرانا پہلے', 'Sort: Purana Pehle')}</option>
+            <option value="delivery">{tr('Sort: Nearest Delivery', 'ترتیب: قریبی ڈیلیوری', 'Sort: Qareebi Delivery')}</option>
+          </select>
         </div>
 
         {activeTab === 'requests' && (
@@ -1158,10 +1265,12 @@ export function DesignerDashboardView() {
             </div>
           )}
         </div>
-      ) : (
+      ) : activeTab === 'orders' ? (
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
           {catalogOrders.length === 0 ? (
-            <div className="p-12 text-center text-sm text-slate-500">No pending catalog orders with artwork.</div>
+            <div className="p-12 text-center text-sm text-slate-500">
+              {tr('No pending catalog orders with artwork.', 'آرٹ ورک کے ساتھ کوئی کیٹلاگ آرڈر نہیں۔', 'Artwork ke sath koi catalog order nahi.')}
+            </div>
           ) : (
             <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
               {catalogOrders.map((ord) => (
@@ -1195,6 +1304,116 @@ export function DesignerDashboardView() {
               ))}
             </div>
           )}
+        </div>
+      ) : (
+        /* History & Monthly Performance KPIs Tab */
+        <div className="space-y-5">
+          {/* 6 Monthly Performance KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Designs Created', 'بنائے گئے ڈیزائن', 'Designs Banaye')}</div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{performanceMetrics.created}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Designs Approved', 'منظور شدہ ڈیزائن', 'Designs Approved')}</div>
+              <div className="text-2xl font-extrabold text-emerald-600 mt-1">{performanceMetrics.approved}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Jobs Allotted', 'جابز بنے', 'Jobs Allot')}</div>
+              <div className="text-2xl font-extrabold text-indigo-600 mt-1">
+                {performanceMetrics.converted}{' '}
+                <span className="text-xs font-mono text-slate-400">({performanceMetrics.conversionPct}%)</span>
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Total Pieces', 'کل پیسز', 'Kul Pieces')}</div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{performanceMetrics.totalPieces}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('8h On-Time Reply', '8 گھنٹے میں جواب', '8h On-Time Reply')}</div>
+              <div className="text-2xl font-extrabold text-teal-600 mt-1">{performanceMetrics.onTimePct}%</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Avg Revisions / Logs', 'اوسط ریویژن / لاگز', 'Avg Rev / Logs')}</div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                {performanceMetrics.avgRevisions}{' '}
+                <span className="text-xs font-mono text-slate-400">/ {performanceMetrics.loggedActions}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Completed & Converted Design History */}
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
+            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {tr('Completed & Converted Design History', 'مکمل اور تبدیل شدہ ڈیزائن ہسٹری', 'Mukammal aur Converted Design History')}
+              </h2>
+              <span className="text-xs font-mono text-slate-400">
+                {performanceMetrics.completedHistory.length} {tr('records', 'ریکارڈز', 'records')}
+              </span>
+            </div>
+            {performanceMetrics.completedHistory.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500">
+                {tr('No completed or converted designs in this date range.', 'اس تاریخ میں کوئی مکمل ڈیزائن نہیں ملا۔', 'Is date range mein koi mukammal design nahi mila.')}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                {performanceMetrics.completedHistory.map((item: any) => (
+                  <div key={item.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-extrabold text-slate-900 dark:text-white">{item.request_no}</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{item.client_party}</span>
+                        {item.club_name && <span className="text-slate-500">• {item.club_name}</span>}
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                          {item.design_status}
+                        </span>
+                      </div>
+                      <div className="text-slate-500 mt-0.5">
+                        {item.product || item.requirement} • {item.order_qty || 0} pcs • Rev #{item.revision_no || 0} • {item.created_at?.slice(0, 10)}
+                      </div>
+                    </div>
+                    {item.job_no ? (
+                      <Link
+                        href={`/jobs/${item.job_no}`}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-mono font-bold hover:underline"
+                      >
+                        Job #{item.job_no} →
+                      </Link>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Monthly Logged Activity Timeline (For Audit Reports & Leaderboards) */}
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
+            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {tr('Logged Activity History (Audit & Leaderboard Trail)', 'سرگرمیوں کا ریکارڈ (آڈٹ لاگ)', 'Activity History (Audit Log)')}
+              </h2>
+              <span className="text-xs font-mono text-slate-400">
+                {performanceMetrics.scopedActs.length} {tr('entries', 'اندراجات', 'entries')}
+              </span>
+            </div>
+            {performanceMetrics.scopedActs.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500">
+                {tr('Activity logs will appear here as you create, update, and convert designs.', 'جیسے ہی آپ ڈیزائن بنائیں یا اپ ڈیٹ کریں گے، ریکارڈ یہاں نظر آئے گا۔', 'Jaise hi aap design banayein ya update karein, record yahan aayega.')}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/70 dark:divide-slate-800 max-h-80 overflow-y-auto">
+                {performanceMetrics.scopedActs.map((act: any) => (
+                  <div key={act.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="text-slate-800 dark:text-slate-200 font-medium">{act.message}</div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      {act.by_user} • {act.client_date || act.created_at?.slice(0, 10)} {act.client_time || ''}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

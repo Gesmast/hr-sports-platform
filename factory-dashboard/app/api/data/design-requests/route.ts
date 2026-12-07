@@ -1,6 +1,36 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 
+async function logDesignActivity(
+  sb: any,
+  params: {
+    entityId: string;
+    jobId?: string | null;
+    jobNo?: number | null;
+    userId?: string | null;
+    byUser?: string | null;
+    role?: string | null;
+    field: string;
+    message: string;
+  }
+) {
+  try {
+    await sb.from('activity_log').insert({
+      entity_type: 'design_request',
+      entity_id: params.entityId,
+      job_id: params.jobId || null,
+      job_no: params.jobNo || null,
+      user_id: params.userId || null,
+      field: params.field,
+      message: params.message,
+      by_user: params.byUser || 'Designer',
+      role: params.role || 'usman',
+    });
+  } catch (e) {
+    console.warn('Non-fatal activity_log insert error:', e);
+  }
+}
+
 function buildStagesForProcess(processType: string): Record<string, any> {
   const proc = (processType || 'Sublimation').toLowerCase();
   const isCutSew = proc.includes('cut');
@@ -46,10 +76,24 @@ export async function GET(request: Request) {
     const { data, error } = await query;
     if (error) {
       console.error('Error loading design_requests:', error);
-      return NextResponse.json({ success: false, requests: [], error: error.message }, { status: 500 });
+      return NextResponse.json({ success: false, requests: [], activities: [], error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, requests: data || [] });
+    // Also fetch recent activity_log entries for monthly performance / history tracking
+    let actQuery = sb
+      .from('activity_log')
+      .select('id, entity_type, entity_id, job_no, user_id, field, message, by_user, role, client_date, client_time, created_at')
+      .eq('entity_type', 'design_request')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (role === 'usman' && userId) {
+      actQuery = actQuery.eq('user_id', userId);
+    }
+
+    const { data: activities } = await actQuery;
+
+    return NextResponse.json({ success: true, requests: data || [], activities: activities || [] });
   } catch (err: any) {
     return NextResponse.json({ success: false, requests: [], error: err?.message || 'Server error' }, { status: 500 });
   }
@@ -118,6 +162,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
+    await logDesignActivity(sb, {
+      entityId: data.id,
+      userId: created_by || designer_id,
+      byUser: designer_name,
+      role: 'usman',
+      field: 'created',
+      message: `Created Design Request ${requestNo} for ${client_party.trim()} (${club_name.trim()})`,
+    });
+
     return NextResponse.json({ success: true, request: data });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err?.message || 'Server error' }, { status: 500 });
@@ -162,6 +215,15 @@ export async function PATCH(request: Request) {
         .single();
 
       if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+
+      await logDesignActivity(sb, {
+        entityId: id,
+        userId,
+        byUser: userName,
+        field: 'design_status',
+        message: `Updated ${data.request_no} (${data.client_party}) status to ${design_status} (Rev #${Number(revision_no) || 0})`,
+      });
+
       return NextResponse.json({ success: true, request: data });
     }
 
@@ -183,6 +245,15 @@ export async function PATCH(request: Request) {
         .single();
 
       if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+
+      await logDesignActivity(sb, {
+        entityId: id,
+        userId,
+        byUser: userName,
+        field: 'order_qty',
+        message: `Confirmed ${totalQty} pcs for ${data.request_no} (${data.client_party})${delivery_date ? ` • Delivery ${delivery_date}` : ''}`,
+      });
+
       return NextResponse.json({ success: true, request: data });
     }
 
@@ -231,6 +302,15 @@ export async function PATCH(request: Request) {
         .select()
         .single();
       if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+
+      await logDesignActivity(sb, {
+        entityId: id,
+        userId,
+        byUser: userName,
+        field: 'close_withdrawn',
+        message: `Withdrew close request on ${data.request_no} (${data.client_party})`,
+      });
+
       return NextResponse.json({ success: true, request: data });
     }
 
@@ -248,6 +328,16 @@ export async function PATCH(request: Request) {
         .select()
         .single();
       if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+
+      await logDesignActivity(sb, {
+        entityId: id,
+        userId,
+        byUser: userName,
+        role: 'owner',
+        field: 'close_decision',
+        message: `Owner ${approved ? 'approved' : 'rejected'} close request on ${data.request_no} (${data.client_party})`,
+      });
+
       return NextResponse.json({ success: true, request: data });
     }
 
@@ -351,6 +441,16 @@ export async function PATCH(request: Request) {
           created_at: nowIso,
         },
       ]);
+
+      await logDesignActivity(sb, {
+        entityId: id,
+        jobId: createdJob.id,
+        jobNo: nextJobNo,
+        userId,
+        byUser: userName || dr.designer_name,
+        field: 'job_allotted',
+        message: `Converted ${dr.request_no} (${dr.client_party}) into Job #${nextJobNo} (${dr.order_qty || 0} pcs)`,
+      });
 
       return NextResponse.json({ success: true, jobNo: nextJobNo, request: updatedDr });
     }
