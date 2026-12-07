@@ -58,42 +58,78 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const role = (searchParams.get('role') || '').toLowerCase();
     const userId = searchParams.get('userId') || '';
+    const fromDate = searchParams.get('from') || '';
+    const toDate = searchParams.get('to') || '';
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const pageSize = Math.min(100, Math.max(10, parseInt(searchParams.get('pageSize') || '50', 10) || 50));
+    const actPage = Math.max(1, parseInt(searchParams.get('actPage') || '1', 10) || 1);
+    const actPageSize = Math.min(100, Math.max(10, parseInt(searchParams.get('actPageSize') || '25', 10) || 25));
 
     const sb = getAdminClient();
+    const reqFromIdx = (page - 1) * pageSize;
+    const reqToIdx = reqFromIdx + pageSize - 1;
+
     let query = sb
       .from('design_requests')
-      .select('*')
+      .select('*', { count: 'exact' })
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
-      .limit(200);
+      .range(reqFromIdx, reqToIdx);
 
     // Strict per-designer isolation: Designers see ONLY requests they created or are assigned to
     // Owner & Operations Coordinator (hamza) see ALL designers' requests
     if (role === 'usman' && userId) {
       query = query.or(`created_by.eq.${userId},designer_id.eq.${userId}`);
     }
+    if (fromDate) {
+      query = query.gte('created_at', `${fromDate}T00:00:00.000Z`);
+    }
+    if (toDate) {
+      query = query.lte('created_at', `${toDate}T23:59:59.999Z`);
+    }
 
-    const { data, error } = await query;
+    const { data, count: totalRequests, error } = await query;
     if (error) {
       console.error('Error loading design_requests:', error);
       return NextResponse.json({ success: false, requests: [], activities: [], error: error.message }, { status: 500 });
     }
 
-    // Also fetch recent activity_log entries for monthly performance / history tracking
+    // Server-side paginated activity_log entries for monthly performance / history tracking
+    const actFromIdx = (actPage - 1) * actPageSize;
+    const actToIdx = actFromIdx + actPageSize - 1;
+
     let actQuery = sb
       .from('activity_log')
-      .select('id, entity_type, entity_id, job_no, user_id, field, message, by_user, role, client_date, client_time, created_at')
+      .select('id, entity_type, entity_id, job_no, user_id, field, message, by_user, role, client_date, client_time, created_at', { count: 'exact' })
       .eq('entity_type', 'design_request')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .range(actFromIdx, actToIdx);
 
     if (role === 'usman' && userId) {
       actQuery = actQuery.eq('user_id', userId);
     }
+    if (fromDate) {
+      actQuery = actQuery.gte('created_at', `${fromDate}T00:00:00.000Z`);
+    }
+    if (toDate) {
+      actQuery = actQuery.lte('created_at', `${toDate}T23:59:59.999Z`);
+    }
 
-    const { data: activities } = await actQuery;
+    const { data: activities, count: totalActivities } = await actQuery;
 
-    return NextResponse.json({ success: true, requests: data || [], activities: activities || [] });
+    return NextResponse.json({
+      success: true,
+      requests: data || [],
+      totalRequests: totalRequests || 0,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil((totalRequests || 0) / pageSize)),
+      activities: activities || [],
+      totalActivities: totalActivities || 0,
+      actPage,
+      actPageSize,
+      totalActPages: Math.max(1, Math.ceil((totalActivities || 0) / actPageSize)),
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, requests: [], error: err?.message || 'Server error' }, { status: 500 });
   }

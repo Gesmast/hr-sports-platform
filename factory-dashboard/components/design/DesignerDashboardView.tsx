@@ -122,8 +122,16 @@ export function DesignerDashboardView() {
 
   const [activeTab, setActiveTab] = useState<'requests' | 'inquiries' | 'orders' | 'history'>('requests');
   const [reqFilter, setReqFilter] = useState<'active' | 'in_design' | 'awaiting_qty' | 'ready_job' | 'converted'>('active');
-  const [dateRange, setDateRange] = useState<'all' | 'this_month' | 'last_month' | 'this_week'>('all');
+  const [dateRange, setDateRange] = useState<'all' | 'this_month' | 'last_month' | 'this_week' | 'custom'>('all');
+  const [customFrom, setCustomFrom] = useState<string>('');
+  const [customTo, setCustomTo] = useState<string>('');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'delivery'>('newest');
+  const [reqPage, setReqPage] = useState<number>(1);
+  const [totalReqPages, setTotalReqPages] = useState<number>(1);
+  const [totalReqCount, setTotalReqCount] = useState<number>(0);
+  const [actPage, setActPage] = useState<number>(1);
+  const [totalActPages, setTotalActPages] = useState<number>(1);
+  const [totalActCount, setTotalActCount] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [requests, setRequests] = useState<DesignRequestRow[]>([]);
   const [activities, setActivities] = useState<any[]>([]);
@@ -186,7 +194,19 @@ export function DesignerDashboardView() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const drUrl = `/api/data/design-requests?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
+      const drParams = new URLSearchParams({
+        role: currentRole,
+        userId: currentUser.id,
+        page: String(reqPage),
+        pageSize: '25',
+        actPage: String(actPage),
+        actPageSize: '25',
+      });
+      if (dateRange === 'custom') {
+        if (customFrom) drParams.set('from', customFrom);
+        if (customTo) drParams.set('to', customTo);
+      }
+      const drUrl = `/api/data/design-requests?${drParams.toString()}`;
       const jobsUrl = `/api/data/jobs?role=${encodeURIComponent(currentRole)}&userId=${encodeURIComponent(currentUser.id)}`;
       const [drRes, inqRes, jobRes, ordRes] = await Promise.all([
         fetch(drUrl),
@@ -200,7 +220,11 @@ export function DesignerDashboardView() {
       const ordJson = await ordRes.json();
 
       setRequests(drJson.requests || []);
+      setTotalReqPages(drJson.totalPages || 1);
+      setTotalReqCount(drJson.totalRequests || (drJson.requests || []).length);
       setActivities(drJson.activities || []);
+      setTotalActPages(drJson.totalActPages || 1);
+      setTotalActCount(drJson.totalActivities || (drJson.activities || []).length);
       setInquiries(inqJson.inquiries || []);
       setFloorJobs(jobJson.jobs || []);
       setCatalogOrders(ordJson.orders || []);
@@ -209,7 +233,7 @@ export function DesignerDashboardView() {
     } finally {
       setLoading(false);
     }
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, reqPage, actPage, dateRange, customFrom, customTo]);
 
   useEffect(() => {
     loadAll();
@@ -304,9 +328,14 @@ export function DesignerDashboardView() {
         const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         return d.getFullYear() === last.getFullYear() && d.getMonth() === last.getMonth();
       }
+      if (dateRange === 'custom') {
+        const fromOk = !customFrom || d >= new Date(`${customFrom}T00:00:00`);
+        const toOk = !customTo || d <= new Date(`${customTo}T23:59:59`);
+        return fromOk && toOk;
+      }
       return true;
     },
-    [dateRange]
+    [dateRange, customFrom, customTo]
   );
 
   const filteredRequests = useMemo(() => {
@@ -804,14 +833,45 @@ export function DesignerDashboardView() {
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <select
             value={dateRange}
-            onChange={(e) => setDateRange(e.target.value as any)}
+            onChange={(e) => {
+              setDateRange(e.target.value as any);
+              setReqPage(1);
+              setActPage(1);
+            }}
             className="px-2.5 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-semibold"
           >
             <option value="all">{tr('All Dates', 'تمام تاریخیں', 'Tamam Dates')}</option>
             <option value="this_month">{tr('This Month', 'اس ماہ', 'Is Mahine')}</option>
             <option value="last_month">{tr('Last Month', 'پچھلا ماہ', 'Pichle Mahine')}</option>
             <option value="this_week">{tr('Last 7 Days', 'پچھلے 7 دن', 'Pichle 7 Din')}</option>
+            <option value="custom">{tr('Custom Date Range', 'اپنی تاریخ منتخب کریں', 'Custom Date Range')}</option>
           </select>
+
+          {dateRange === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => {
+                  setCustomFrom(e.target.value);
+                  setReqPage(1);
+                  setActPage(1);
+                }}
+                className="px-2 py-1 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-mono text-[11px]"
+              />
+              <span className="text-muted">→</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => {
+                  setCustomTo(e.target.value);
+                  setReqPage(1);
+                  setActPage(1);
+                }}
+                className="px-2 py-1 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-ink font-mono text-[11px]"
+              />
+            </div>
+          )}
 
           <select
             value={sortBy}
@@ -1385,6 +1445,31 @@ export function DesignerDashboardView() {
                 ))}
               </div>
             )}
+            {totalReqPages > 1 && (
+              <div className="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="font-mono text-slate-500">
+                  {tr(`Page ${reqPage} of ${totalReqPages} (${totalReqCount} total)`, `صفحہ ${reqPage} از ${totalReqPages} (کل ${totalReqCount})`, `Page ${reqPage} / ${totalReqPages} (Kul ${totalReqCount})`)}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={reqPage <= 1}
+                    onClick={() => setReqPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Previous', 'پچھلا', 'Pichla')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reqPage >= totalReqPages}
+                    onClick={() => setReqPage((p) => Math.min(totalReqPages, p + 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Next', 'اگلا', 'Agla')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Monthly Logged Activity Timeline (For Audit Reports & Leaderboards) */}
@@ -1394,7 +1479,7 @@ export function DesignerDashboardView() {
                 {tr('Logged Activity History (Audit & Leaderboard Trail)', 'سرگرمیوں کا ریکارڈ (آڈٹ لاگ)', 'Activity History (Audit Log)')}
               </h2>
               <span className="text-xs font-mono text-slate-400">
-                {performanceMetrics.scopedActs.length} {tr('entries', 'اندراجات', 'entries')}
+                {totalActCount} {tr('entries', 'اندراجات', 'entries')}
               </span>
             </div>
             {performanceMetrics.scopedActs.length === 0 ? (
@@ -1402,7 +1487,7 @@ export function DesignerDashboardView() {
                 {tr('Activity logs will appear here as you create, update, and convert designs.', 'جیسے ہی آپ ڈیزائن بنائیں یا اپ ڈیٹ کریں گے، ریکارڈ یہاں نظر آئے گا۔', 'Jaise hi aap design banayein ya update karein, record yahan aayega.')}
               </div>
             ) : (
-              <div className="divide-y divide-slate-200/70 dark:divide-slate-800 max-h-80 overflow-y-auto">
+              <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
                 {performanceMetrics.scopedActs.map((act: any) => (
                   <div key={act.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="text-slate-800 dark:text-slate-200 font-medium">{act.message}</div>
@@ -1411,6 +1496,31 @@ export function DesignerDashboardView() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {totalActPages > 1 && (
+              <div className="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="font-mono text-slate-500">
+                  {tr(`Page ${actPage} of ${totalActPages} (${totalActCount} logs)`, `صفحہ ${actPage} از ${totalActPages} (کل ${totalActCount})`, `Page ${actPage} / ${totalActPages} (Kul ${totalActCount})`)}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={actPage <= 1}
+                    onClick={() => setActPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Previous', 'پچھلا', 'Pichla')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actPage >= totalActPages}
+                    onClick={() => setActPage((p) => Math.min(totalActPages, p + 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Next', 'اگلا', 'Agla')}
+                  </button>
+                </div>
               </div>
             )}
           </div>
