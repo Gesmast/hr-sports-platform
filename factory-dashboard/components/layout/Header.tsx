@@ -9,6 +9,7 @@ import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { RoleSelector } from '@/components/shared/RoleSelector';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { QuickPingButton } from '@/components/shared/QuickPingButton';
 import { Bell, LogOut, Menu } from 'lucide-react';
 
 interface HeaderProps {
@@ -82,6 +83,9 @@ export function Header({
 
           {/* Light / Dark Mode Switch */}
           <ThemeToggle />
+
+          {/* Universal Ping / Alert Modal */}
+          <QuickPingButton />
 
           {/* Operational Notification Bell */}
           <NotificationBell />

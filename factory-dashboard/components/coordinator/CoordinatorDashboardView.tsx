@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useRole } from '@/lib/auth/role-context';
 import { calculateInquiryTimers } from '@/lib/sla-engine';
+import { QuickPingButton } from '@/components/shared/QuickPingButton';
 
 interface InquiryRow {
   id: string;
@@ -306,6 +307,7 @@ export function CoordinatorDashboardView() {
               className="pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white w-56 focus:outline-none focus:border-slate-400"
             />
           </div>
+          <QuickPingButton defaultTargetRole="owner" label="Ping Owner" compact={false} />
           <button
             type="button"
             onClick={loadAll}

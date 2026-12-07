@@ -39,12 +39,14 @@ export async function GET(request: Request) {
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    // If role is not owner, filter by role/user or broadcast (target_role IS NULL)
+    // If role is not owner, filter by broadcast, role-wide (no specific user), or exact user match
     if (role && role !== 'owner') {
       if (userId) {
-        query = query.or(`target_role.is.null,target_role.eq.${role},target_user_id.eq.${userId}`);
+        query = query.or(
+          `target_role.is.null,and(target_role.eq.${role},target_user_id.is.null),target_user_id.eq.${userId}`
+        );
       } else {
-        query = query.or(`target_role.is.null,target_role.eq.${role}`);
+        query = query.or(`target_role.is.null,and(target_role.eq.${role},target_user_id.is.null)`);
       }
     }
 
@@ -94,17 +96,17 @@ export async function POST(request: Request) {
     const {
       target_role = 'owner',
       target_user_id = null,
-      event_type = 'urgent_alert',
-      title = '🚨 URGENT OWNER ALERT: High-Value Quote Awaiting Sign-Off',
-      message = 'Inquiry PAK-00002 (NexGenSim, 50 Pro Kits, $1,125 USD) is awaiting Owner quotation sign-off before client deposit.',
-      customer_name = 'Shahmeer Adnan',
-      company_name = 'NexGenSim',
-      request_no = 'PAK-00002',
+      event_type = 'staff_ping',
+      title = 'Team Ping Notification',
+      message = '',
+      customer_name = null,
+      company_name = null,
+      request_no = null,
       job_no = null,
       inquiry_id = null,
       job_id = null,
-      stage = 'quotation',
-      is_urgent = true,
+      stage = null,
+      is_urgent = false,
     } = body;
 
     const sb = getAdminClient();
