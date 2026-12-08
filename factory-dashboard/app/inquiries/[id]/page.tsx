@@ -82,7 +82,25 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [designerNotes, setDesignerNotes] = useState('');
+
+  // Flexible Quotation Builder State (Accounts & Owner)
+  const [quoteExpanded, setQuoteExpanded] = useState(true);
+  const [quoteCurrency, setQuoteCurrency] = useState('USD');
+  const [quotePricingMode, setQuotePricingMode] = useState<'per_pc' | 'full'>('per_pc');
+  const [quoteQty, setQuoteQty] = useState('50');
+  const [quoteGarment, setQuoteGarment] = useState('');
+  const [quoteFabric, setQuoteFabric] = useState('');
   const [quotationAmount, setQuotationAmount] = useState('21.50');
+  const [quoteFullAmount, setQuoteFullAmount] = useState('');
+  const [quoteShipping, setQuoteShipping] = useState('0');
+  const [quoteDiscount, setQuoteDiscount] = useState('0');
+  const [quotePaymentTerms, setQuotePaymentTerms] = useState('50% Advance / 50% Before Dispatch');
+  const [quoteLeadTime, setQuoteLeadTime] = useState('14-18 Days');
+  const [quoteValidDays, setQuoteValidDays] = useState('7');
+  const [quoteNotes, setQuoteNotes] = useState('');
+  const [quoteHistory, setQuoteHistory] = useState<any[]>([]);
+  const [issuingQuote, setIssuingQuote] = useState(false);
+
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [showSpecChangeAlert, setShowSpecChangeAlert] = useState(false);
   const [specChangeDetails, setSpecChangeDetails] = useState<string | null>(null);
@@ -171,6 +189,30 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
           if (meta.client_spec_changed || inq.client_spec_changed) {
             setShowSpecChangeAlert(true);
             setSpecChangeDetails(meta.client_spec_change_summary || `Revised: ${inq.qty} units, Fabric: ${inq.fabric || 'Custom Spec'}`);
+          }
+
+          // Hydrate flexible quotation editor from latest saved quotation or inquiry defaults
+          const latestQ = meta.latest_quotation;
+          const historyQ = Array.isArray(meta.quotation_history) ? meta.quotation_history : [];
+          setQuoteHistory(historyQ);
+          if (latestQ) {
+            setQuoteCurrency(latestQ.currency || 'USD');
+            setQuotePricingMode(latestQ.pricingMode === 'full' ? 'full' : 'per_pc');
+            setQuoteQty(String(latestQ.qty || inq.qty || 1));
+            setQuoteGarment(latestQ.garment || inq.garment || '');
+            setQuoteFabric(latestQ.fabric || inq.fabric || '');
+            setQuotationAmount(String(latestQ.unitPrice ?? '21.50'));
+            setQuoteFullAmount(String(latestQ.subtotal ?? ''));
+            setQuoteShipping(String(latestQ.shipping ?? '0'));
+            setQuoteDiscount(String(latestQ.discount ?? '0'));
+            setQuotePaymentTerms(latestQ.paymentTerms || '50% Advance / 50% Before Dispatch');
+            setQuoteLeadTime(latestQ.leadTime || '14-18 Days');
+            setQuoteValidDays(String(latestQ.validDays || 7));
+            setQuoteNotes(latestQ.notes || '');
+          } else {
+            setQuoteQty(String(inq.qty || 50));
+            setQuoteGarment(inq.garment || '');
+            setQuoteFabric(inq.fabric || '');
           }
 
           // Trigger Mark Read for Designer or Accounts (WhatsApp Blue Ticks for customer)
@@ -364,20 +406,98 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
     }).catch(() => {});
   };
 
-  // Accounts/Owner action: Issue formal quotation
-  const handleIssueQuotation = async () => {
-    setInquiry({ ...inquiry, status: 'quoted' });
-    setActionNotice(`Formal Quotation ($${quotationAmount}/pc) issued with 24-hour countdown clock.`);
-    setTimeout(() => setActionNotice(null), 6000);
+  // Live calculated quote totals
+  const parsedQuoteQty = Math.max(1, Number(quoteQty) || 1);
+  const parsedUnitRate = Math.max(0, Number(quotationAmount) || 0);
+  const parsedFullAmt = Math.max(0, Number(quoteFullAmount) || 0);
+  const parsedShipping = Math.max(0, Number(quoteShipping) || 0);
+  const parsedDiscount = Math.max(0, Number(quoteDiscount) || 0);
+  const quoteSubtotal =
+    quotePricingMode === 'full' ? parsedFullAmt : Number((parsedUnitRate * parsedQuoteQty).toFixed(2));
+  const quoteGrandTotal = Math.max(0, Number((quoteSubtotal + parsedShipping - parsedDiscount).toFixed(2)));
+  const quoteEffectivePerPc =
+    parsedQuoteQty > 0 ? Number((quoteSubtotal / parsedQuoteQty).toFixed(2)) : 0;
 
-    await fetch(`/api/data/inquiries/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+  // Accounts/Owner action: Issue or revise flexible formal quotation directly in chat
+  const handleIssueQuotation = async () => {
+    if (quotePricingMode === 'per_pc' && parsedUnitRate <= 0) return;
+    if (quotePricingMode === 'full' && parsedFullAmt <= 0) return;
+
+    setIssuingQuote(true);
+    try {
+      const nextVersion = quoteHistory.length + 1;
+      const quotePayload = {
+        currency: quoteCurrency,
+        pricingMode: quotePricingMode,
+        qty: parsedQuoteQty,
+        garment: quoteGarment.trim() || inquiry.garment,
+        fabric: quoteFabric.trim(),
+        unitPrice: parsedUnitRate,
+        fullAmount: parsedFullAmt,
+        shipping: parsedShipping,
+        discount: parsedDiscount,
+        grandTotal: quoteGrandTotal,
+        paymentTerms: quotePaymentTerms,
+        leadTime: quoteLeadTime,
+        validDays: Number(quoteValidDays) || 7,
+        notes: quoteNotes.trim(),
+      };
+
+      const res = await fetch(`/api/data/inquiries/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'quoted',
+          quotation: quotePayload,
+          senderId: currentUser.id,
+          senderName: `${currentUser.name} (${activeRole === 'owner' ? 'Owner' : 'Accounts'})`,
+        }),
+      });
+
+      const data = await res.json();
+      setInquiry((prev: any) => ({
+        ...prev,
         status: 'quoted',
-        unitPrice: `$${quotationAmount}`,
-      }),
-    }).catch(() => {});
+        qty: parsedQuoteQty,
+        garment: quotePayload.garment,
+      }));
+
+      // Append the posted quote card into the live chat stream immediately
+      const postedText =
+        data?.postedQuoteMessage?.message_content ||
+        `📄 ${nextVersion > 1 ? `REVISED QUOTATION (v${nextVersion})` : 'FORMAL QUOTATION (v1)'}\n• Quantity: ${parsedQuoteQty} pcs\n• GRAND TOTAL: ${quoteCurrency} ${quoteGrandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: data?.postedQuoteMessage?.id || 'q_' + Date.now(),
+          sender: 'staff',
+          senderName: `${currentUser.name} (${activeRole === 'owner' ? 'Owner' : 'Accounts'})`,
+          text: postedText,
+          created_at: new Date().toISOString(),
+          time: formatLocalTime(new Date().toISOString()),
+          scope: 'accounts',
+          type: 'quotation',
+          is_read: false,
+        },
+      ]);
+
+      setQuoteHistory((prev) => [
+        { ...quotePayload, version: nextVersion, subtotal: quoteSubtotal, issuedAt: new Date().toISOString() },
+        ...prev,
+      ]);
+
+      setActionNotice(
+        `${nextVersion > 1 ? `Revised Quote v${nextVersion}` : 'Formal Quotation'} (${quoteCurrency} ${quoteGrandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}) posted to chat!`
+      );
+      setTimeout(() => setActionNotice(null), 6000);
+      scrollToBottom();
+    } catch {
+      setActionNotice('Could not issue quotation. Please try again.');
+      setTimeout(() => setActionNotice(null), 4000);
+    } finally {
+      setIssuingQuote(false);
+    }
   };
 
   if (loading) {
@@ -623,56 +743,279 @@ export default function InquiryWorkspacePage({ params }: { params: Promise<{ id:
           </div>
         )}
 
-        {/* ACCOUNTS ACTIONS (Auto-assignment indicator, price calculator, 24h quote issuer) */}
+        {/* ACCOUNTS ACTIONS (Flexible Quote Builder & Revision Desk — hidden from Coordinator) */}
         {(activeRole === 'accounts' || activeRole === 'owner') && (
-          <div className="p-4 rounded-2xl bg-surface border border-border shadow-xs space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <div className="flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-emerald-600" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink">
-                  Commercials &amp; Quotations ({inquiry.assignedAccounts || 'Muhammad Umair'})
+          <div className="p-4 rounded-2xl bg-surface border border-emerald-200 dark:border-emerald-900/50 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+              <div className="flex items-center gap-2 min-w-0">
+                <Receipt className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink truncate">
+                  Flexible Quote Builder ({inquiry.assignedAccounts || 'Umair'})
                 </span>
               </div>
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">
-                Auto-Assigned
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {quoteHistory.length > 0 && (
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 font-bold border border-amber-200">
+                    v{quoteHistory.length} Sent
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQuoteExpanded((v) => !v)}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg border border-border bg-surface-elevated hover:bg-surface cursor-pointer"
+                >
+                  {quoteExpanded ? 'Minimize' : 'Edit Quote'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-surface-elevated border border-border">
+            {/* Live Proforma Summary Strip */}
+            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-surface-elevated border border-border text-xs">
               <div>
-                <span className="block text-[10px] font-mono uppercase text-muted font-bold">Total Batch Volume</span>
-                <span className="text-sm font-black text-ink">{inquiry.qty} pcs</span>
+                <span className="block text-[10px] font-mono uppercase text-muted font-bold">Quantity</span>
+                <span className="text-sm font-black text-ink">{parsedQuoteQty} pcs</span>
+              </div>
+              <div>
+                <span className="block text-[10px] font-mono uppercase text-muted font-bold">
+                  {quotePricingMode === 'per_pc' ? 'Rate / pc' : 'Effective / pc'}
+                </span>
+                <span className="text-sm font-black text-ink">
+                  {quoteCurrency} {(quotePricingMode === 'per_pc' ? parsedUnitRate : quoteEffectivePerPc).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
               <div className="text-right">
-                <span className="block text-[10px] font-mono uppercase text-muted font-bold">Total Proforma Value</span>
-                <span className="text-sm font-black text-emerald-800 dark:text-emerald-300">
-                  ${(Number(quotationAmount || 0) * Number(inquiry.qty || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                <span className="block text-[10px] font-mono uppercase text-emerald-600 font-bold">Grand Total</span>
+                <span className="text-sm font-black text-emerald-700 dark:text-emerald-300">
+                  {quoteCurrency} {quoteGrandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-              <div className="flex items-center gap-1 bg-surface-elevated border border-border px-2.5 py-1.5 rounded-xl text-xs">
-                <span className="text-muted font-mono">$</span>
-                <input
-                  type="text"
-                  value={quotationAmount}
-                  onChange={(e) => setQuotationAmount(e.target.value)}
-                  className="w-16 bg-transparent text-ink font-mono font-black focus:outline-none"
-                  placeholder="21.50"
-                />
-                <span className="text-muted font-mono">/ pc</span>
-              </div>
+            {quoteExpanded && (
+              <div className="space-y-2.5 text-xs">
+                {/* Pricing Mode Toggle (Per Piece vs Full Payment) + Currency */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-xl bg-surface-elevated border border-border p-0.5 flex-1 min-w-[200px]">
+                    <button
+                      type="button"
+                      onClick={() => setQuotePricingMode('per_pc')}
+                      className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        quotePricingMode === 'per_pc'
+                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      Per Piece (/ pc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuotePricingMode('full');
+                        if (!quoteFullAmount && quoteSubtotal > 0) {
+                          setQuoteFullAmount(String(quoteSubtotal));
+                        }
+                      }}
+                      className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        quotePricingMode === 'full'
+                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      Full / Lump Sum
+                    </button>
+                  </div>
 
-              <button
-                type="button"
-                onClick={handleIssueQuotation}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-black text-white hover:bg-zinc-800 transition shadow-sm cursor-pointer"
-              >
-                <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Issue Formal 24H Quotation</span>
-              </button>
-            </div>
+                  <select
+                    value={quoteCurrency}
+                    onChange={(e) => setQuoteCurrency(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink font-mono font-bold text-xs"
+                  >
+                    {['USD', 'PKR', 'GBP', 'EUR', 'AED', 'AUD', 'CAD'].map((cur) => (
+                      <option key={cur} value={cur}>
+                        {cur}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Quantity + Rate / Full Amount */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Quantity (pcs)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={quoteQty}
+                      onChange={(e) => setQuoteQty(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink font-mono font-bold"
+                    />
+                  </div>
+                  {quotePricingMode === 'per_pc' ? (
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-muted block mb-1">
+                        Unit Price ({quoteCurrency} / pc)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={quotationAmount}
+                        onChange={(e) => setQuotationAmount(e.target.value)}
+                        placeholder="21.50"
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-surface-elevated text-ink font-mono font-black"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-muted block mb-1">
+                        Full Package Price ({quoteCurrency})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={quoteFullAmount}
+                        onChange={(e) => setQuoteFullAmount(e.target.value)}
+                        placeholder="150000"
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-surface-elevated text-ink font-mono font-black"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Editable Item / Fabric + Shipping / Discount */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Item / Product</label>
+                    <input
+                      value={quoteGarment}
+                      onChange={(e) => setQuoteGarment(e.target.value)}
+                      placeholder="Custom Sublimated Kits"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Fabric / Spec</label>
+                    <input
+                      value={quoteFabric}
+                      onChange={(e) => setQuoteFabric(e.target.value)}
+                      placeholder="160 GSM Dry-Fit Interlock"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Shipping (+)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={quoteShipping}
+                      onChange={(e) => setQuoteShipping(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Discount (-)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={quoteDiscount}
+                      onChange={(e) => setQuoteDiscount(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Lead Time</label>
+                    <input
+                      value={quoteLeadTime}
+                      onChange={(e) => setQuoteLeadTime(e.target.value)}
+                      placeholder="14-18 Days"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Payment Terms</label>
+                    <select
+                      value={quotePaymentTerms}
+                      onChange={(e) => setQuotePaymentTerms(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink"
+                    >
+                      <option value="50% Advance / 50% Before Dispatch">50% Advance / 50% Dispatch</option>
+                      <option value="100% Full Payment Advance">100% Full Payment</option>
+                      <option value="30% Deposit / 70% Before Dispatch">30% Deposit / 70% Balance</option>
+                      <option value="Partial Installments Agreed">Partial Installments Agreed</option>
+                      <option value="Cash on Delivery / Pickup">Cash on Delivery / Pickup</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-muted block mb-1">Notes / Revision Reason</label>
+                    <input
+                      value={quoteNotes}
+                      onChange={(e) => setQuoteNotes(e.target.value)}
+                      placeholder="e.g. Bulk tier rate + DHL included"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-border bg-surface-elevated text-ink"
+                    />
+                  </div>
+                </div>
+
+                {/* Previous Quote Version Quick-Load Chips */}
+                {quoteHistory.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[10px] font-mono uppercase text-muted font-bold">Load Version:</span>
+                    {quoteHistory.slice(0, 4).map((qh: any) => (
+                      <button
+                        key={qh.version}
+                        type="button"
+                        onClick={() => {
+                          setQuoteCurrency(qh.currency || 'USD');
+                          setQuotePricingMode(qh.pricingMode === 'full' ? 'full' : 'per_pc');
+                          setQuoteQty(String(qh.qty || 1));
+                          setQuoteGarment(qh.garment || '');
+                          setQuoteFabric(qh.fabric || '');
+                          setQuotationAmount(String(qh.unitPrice ?? '0'));
+                          setQuoteFullAmount(String(qh.subtotal ?? ''));
+                          setQuoteShipping(String(qh.shipping ?? '0'));
+                          setQuoteDiscount(String(qh.discount ?? '0'));
+                          setQuotePaymentTerms(qh.paymentTerms || '50% Advance / 50% Before Dispatch');
+                          setQuoteLeadTime(qh.leadTime || '14-18 Days');
+                          setQuoteNotes(qh.notes || '');
+                        }}
+                        className="px-2 py-0.5 rounded-md bg-surface-elevated hover:bg-emerald-50 border border-border text-[10px] font-mono font-bold cursor-pointer"
+                      >
+                        v{qh.version}: {qh.currency} {Number(qh.grandTotal || 0).toLocaleString()} ({qh.qty} pcs)
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end pt-1">
+                  <button
+                    type="button"
+                    disabled={issuingQuote}
+                    onClick={handleIssueQuotation}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {issuingQuote ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <DollarSign className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {quoteHistory.length > 0
+                        ? `Send Revised Quote (v${quoteHistory.length + 1}) to Chat`
+                        : 'Issue Formal Quote to Chat'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
