@@ -74,6 +74,8 @@ interface QcJobCard {
   targetQty: number | null;
   targetDate: string | null;
   targetTiming: string | null;
+  completedAt: string | null;
+  createdAt: string | null;
 }
 
 export default function QualityControlPage() {
@@ -84,7 +86,12 @@ export default function QualityControlPage() {
 
   const [cards, setCards] = useState<QcJobCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'queue' | 'history'>('queue');
   const [filterTab, setFilterTab] = useState<'pending' | 'passed' | 'rejected' | 'rework' | 'all'>('pending');
+  const [dateRange, setDateRange] = useState<'all' | 'this_month' | 'last_month' | 'this_week' | 'custom'>('all');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [historyPage, setHistoryPage] = useState(1);
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, any>>({});
@@ -149,6 +156,8 @@ export default function QualityControlPage() {
             targetQty: qcObj.targetQty ? Number(qcObj.targetQty) : null,
             targetDate: qcObj.targetDate || null,
             targetTiming: qcObj.targetTiming || null,
+            completedAt: qcObj.workCompleteAt || null,
+            createdAt: j.created_at || j.order_date || null,
           });
         });
         setCards(list);
@@ -163,6 +172,65 @@ export default function QualityControlPage() {
   useEffect(() => {
     loadQcJobs();
   }, [loadQcJobs]);
+
+  const isInDateRange = useCallback(
+    (iso?: string | null) => {
+      if (dateRange === 'all' || !iso) return true;
+      const d = new Date(iso);
+      const now = new Date();
+      if (dateRange === 'this_week') return now.getTime() - d.getTime() <= 7 * 86400 * 1000;
+      if (dateRange === 'this_month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      if (dateRange === 'last_month') {
+        const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        return d.getFullYear() === last.getFullYear() && d.getMonth() === last.getMonth();
+      }
+      if (dateRange === 'custom') {
+        const fromOk = !customFrom || d >= new Date(`${customFrom}T00:00:00`);
+        const toOk = !customTo || d <= new Date(`${customTo}T23:59:59`);
+        return fromOk && toOk;
+      }
+      return true;
+    },
+    [dateRange, customFrom, customTo]
+  );
+
+  const qcHistoryMetrics = useMemo(() => {
+    const scoped = cards.filter(
+      (c) =>
+        (c.qcStatus === 'Complete' || c.checkedQty > 0 || c.rejectedQty > 0 || c.reworkQty > 0) &&
+        isInDateRange(c.completedAt || c.createdAt)
+    );
+    const totalChecked = scoped.reduce((s, c) => s + (c.checkedQty || 0), 0);
+    const totalPassed = scoped.reduce((s, c) => s + (c.passedQty || 0), 0);
+    const totalRejected = scoped.reduce((s, c) => s + (c.rejectedQty || 0), 0);
+    const totalRework = scoped.reduce((s, c) => s + (c.reworkQty || 0), 0);
+    const passRatePct = totalChecked > 0 ? Math.round((totalPassed / totalChecked) * 100) : 100;
+    const rejectRatePct = totalChecked > 0 ? Math.round((totalRejected / totalChecked) * 100) : 0;
+
+    const defectCounts: Record<string, number> = {};
+    scoped.forEach((c) => {
+      if ((c.rejectedQty > 0 || c.reworkQty > 0) && c.defectCategory) {
+        defectCounts[c.defectCategory] = (defectCounts[c.defectCategory] || 0) + (c.rejectedQty + c.reworkQty);
+      }
+    });
+    const topDefect = Object.entries(defectCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'None';
+
+    const totalPages = Math.max(1, Math.ceil(scoped.length / 25));
+    const pageRows = scoped.slice((historyPage - 1) * 25, historyPage * 25);
+
+    return {
+      scoped,
+      pageRows,
+      totalPages,
+      totalChecked,
+      totalPassed,
+      totalRejected,
+      totalRework,
+      passRatePct,
+      rejectRatePct,
+      topDefect,
+    };
+  }, [cards, isInDateRange, historyPage]);
 
   const pendingCards = useMemo(() => cards.filter((c) => c.qcStatus !== 'Complete'), [cards]);
   const passedCards = useMemo(() => cards.filter((c) => c.qcStatus === 'Complete'), [cards]);
@@ -350,6 +418,184 @@ export default function QualityControlPage() {
         </div>
       )}
 
+      {/* View Switcher & Date Range Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-surface border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 shadow-2xs">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('queue')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              viewMode === 'queue'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            {tr('Inspection Queue', 'معائنہ کیو', 'Inspection Queue')} ({pendingCards.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('history')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              viewMode === 'history'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            {tr('QC History & My KPIs', 'کوالٹی ہسٹری اور کارکردگی', 'QC History aur KPIs')} ({qcHistoryMetrics.scoped.length})
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            value={dateRange}
+            onChange={(e) => {
+              setDateRange(e.target.value as any);
+              setHistoryPage(1);
+            }}
+            className="px-3 py-1.5 rounded-xl border border-border bg-slate-50 dark:bg-slate-900 font-semibold text-xs"
+          >
+            <option value="all">{tr('All Dates', 'تمام تاریخیں', 'Tamam Dates')}</option>
+            <option value="this_month">{tr('This Month', 'اس ماہ', 'Is Mahine')}</option>
+            <option value="last_month">{tr('Last Month', 'پچھلا ماہ', 'Pichle Mahine')}</option>
+            <option value="this_week">{tr('Last 7 Days', 'پچھلے 7 دن', 'Pichle 7 Din')}</option>
+            <option value="custom">{tr('Custom Date Range', 'اپنی تاریخ منتخب کریں', 'Custom Date Range')}</option>
+          </select>
+          {dateRange === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => {
+                  setCustomFrom(e.target.value);
+                  setHistoryPage(1);
+                }}
+                className="px-2 py-1 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 font-mono text-[11px]"
+              />
+              <span className="text-muted">→</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => {
+                  setCustomTo(e.target.value);
+                  setHistoryPage(1);
+                }}
+                className="px-2 py-1 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 font-mono text-[11px]"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {viewMode === 'history' ? (
+        <div className="space-y-5">
+          {/* 6 QC Performance KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Batches Checked', 'چیک شدہ بیچز', 'Batches Checked')}</div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{qcHistoryMetrics.scoped.length}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Pieces Checked', 'چیک شدہ پیسز', 'Pieces Checked')}</div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{qcHistoryMetrics.totalChecked}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('AQL Pass Rate', 'پاس شرح', 'Pass Rate')}</div>
+              <div className="text-2xl font-extrabold text-emerald-600 mt-1">{qcHistoryMetrics.passRatePct}%</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Reject Rate', 'ریجیکٹ شرح', 'Reject Rate')}</div>
+              <div className="text-2xl font-extrabold text-rose-600 mt-1">{qcHistoryMetrics.rejectRatePct}%</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Rework Pieces', 'ری ورک پیسز', 'Rework Pieces')}</div>
+              <div className="text-2xl font-extrabold text-purple-600 mt-1">{qcHistoryMetrics.totalRework}</div>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface">
+              <div className="text-[10px] font-mono uppercase text-slate-500">{tr('Top Defect', 'سب سے بڑا نقص', 'Top Defect')}</div>
+              <div className="text-xs font-extrabold text-slate-900 dark:text-white mt-2 truncate" title={qcHistoryMetrics.topDefect}>
+                {qcHistoryMetrics.topDefect}
+              </div>
+            </div>
+          </div>
+
+          {/* Completed QC History List */}
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-surface overflow-hidden shadow-xs">
+            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {tr('Completed & Logged QC Inspections', 'مکمل شدہ کوالٹی معائنہ ہسٹری', 'Mukammal QC Inspection History')}
+              </h2>
+              <span className="text-xs font-mono text-slate-400">{qcHistoryMetrics.scoped.length} records</span>
+            </div>
+            {qcHistoryMetrics.pageRows.length === 0 ? (
+              <div className="p-12 text-center text-xs text-slate-500">
+                {tr('No QC inspection history found in this date range.', 'اس تاریخ میں کوئی کوالٹی ہسٹری نہیں ملی۔', 'Is date range mein koi QC history nahi mili.')}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                {qcHistoryMetrics.pageRows.map((row) => (
+                  <div key={row.lineItemId} className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/jobs/${row.jobNo}`} className="font-mono font-extrabold text-indigo-600 hover:underline">
+                          #{row.jobNo}
+                        </Link>
+                        <span className="font-bold text-slate-900 dark:text-white">{row.party}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                          Passed: {row.passedQty}
+                        </span>
+                        {row.rejectedQty > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                            Rejected: {row.rejectedQty}
+                          </span>
+                        )}
+                        {row.reworkQty > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">
+                            Rework: {row.reworkQty}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-slate-500">
+                        {row.product} • Checked: {row.checkedQty}/{row.totalQty} pcs
+                        {row.rejectedQty > 0 || row.reworkQty > 0 ? ` • ${row.defectCategory} (${row.sourceDepartment})` : ''}
+                      </div>
+                      {row.remarks && <div className="text-[11px] text-slate-600 dark:text-slate-400">Notes: {row.remarks}</div>}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      {(row.completedAt || row.createdAt || '').slice(0, 10)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {qcHistoryMetrics.totalPages > 1 && (
+              <div className="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="font-mono text-slate-500">
+                  Page {historyPage} / {qcHistoryMetrics.totalPages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={historyPage <= 1}
+                    onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Previous', 'پچھلا', 'Pichla')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={historyPage >= qcHistoryMetrics.totalPages}
+                    onClick={() => setHistoryPage((p) => Math.min(qcHistoryMetrics.totalPages, p + 1))}
+                    className="px-3 py-1 rounded-lg border border-border disabled:opacity-40 font-semibold cursor-pointer"
+                  >
+                    {tr('Next', 'اگلا', 'Agla')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* 4 Clickable QC KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button
@@ -696,6 +942,8 @@ export default function QualityControlPage() {
           })
         )}
       </div>
+      </>
+      )}
     </motion.div>
   );
 }
