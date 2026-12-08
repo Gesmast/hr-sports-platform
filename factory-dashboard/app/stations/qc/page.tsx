@@ -20,7 +20,20 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
 import { useRole } from '@/lib/auth/role-context';
+import { formatHMS } from '@/lib/sla-engine';
 import { QuickPingButton } from '@/components/shared/QuickPingButton';
+
+function getTargetDeadlineMs(targetDate?: string | null, targetTiming?: string | null): number | null {
+  if (!targetDate) return null;
+  const t = (targetTiming || '').toLowerCase();
+  let endTime = '20:00:00';
+  if (t.includes('morning')) endTime = '12:00:00';
+  else if (t.includes('midday')) endTime = '16:00:00';
+  else if (t.includes('afternoon')) endTime = '20:00:00';
+  else if (t.includes('evening')) endTime = '23:59:59';
+  const parsed = new Date(`${targetDate}T${endTime}+05:00`).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 const DEFECT_CATEGORIES = [
   'Stitching Defect',
@@ -58,6 +71,9 @@ interface QcJobCard {
   sourceDepartment: string;
   remarks: string;
   responsiblePerson: string;
+  targetQty: number | null;
+  targetDate: string | null;
+  targetTiming: string | null;
 }
 
 export default function QualityControlPage() {
@@ -75,9 +91,11 @@ export default function QualityControlPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [karachiTime, setKarachiTime] = useState('');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
     const tick = () => {
+      setNowMs(Date.now());
       setKarachiTime(
         new Intl.DateTimeFormat('en-US', {
           timeZone: 'Asia/Karachi',
@@ -128,6 +146,9 @@ export default function QualityControlPage() {
             sourceDepartment: qcObj.sourceDepartment || SOURCE_DEPARTMENTS[0],
             remarks: qcObj.remarks || '',
             responsiblePerson: qcObj.responsiblePerson || currentUser.name,
+            targetQty: qcObj.targetQty ? Number(qcObj.targetQty) : null,
+            targetDate: qcObj.targetDate || null,
+            targetTiming: qcObj.targetTiming || null,
           });
         });
         setCards(list);
@@ -466,6 +487,28 @@ export default function QualityControlPage() {
                           {c.reworkQty} Rework
                         </span>
                       )}
+                      {(() => {
+                        const dl = getTargetDeadlineMs(c.targetDate, c.targetTiming);
+                        if (!dl || c.qcStatus === 'Complete') return null;
+                        const diffMs = dl - nowMs;
+                        const late = diffMs <= 0;
+                        return (
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center gap-1 ${
+                              late
+                                ? 'bg-rose-100 text-rose-700 animate-pulse'
+                                : diffMs <= 2 * 3600 * 1000
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3" />
+                            {late
+                              ? `${tr('Target Overdue', 'ہدف گزر گیا', 'Target Overdue')} -${formatHMS(diffMs)}`
+                              : `${tr('Target', 'ہدف', 'Target')}: ${formatHMS(diffMs)} ${tr('left', 'باقی', 'baaki')}`}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div className="text-xs text-slate-500">
                       {c.product} {c.fabric ? `• ${c.fabric}` : ''} • Stitching: {c.stitchingStatus} • Delivery: {c.deliveryDate}

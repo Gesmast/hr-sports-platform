@@ -168,6 +168,23 @@ export async function PATCH(
         workCompleteAt: newStatus === 'Complete' ? (currentStageData.workCompleteAt || nowStamp) : null,
       };
 
+      // If Stitching completes, immediately notify Quality Control (Ashfaq) that batch is ready for inspection
+      if (stageKey === 'stitching' && newStatus === 'Complete') {
+        try {
+          await sb.from('notifications').insert({
+            target_role: 'ashfaq',
+            event_type: 'qc_ready_alert',
+            job_no: num,
+            job_id: lineItem.job_id,
+            stage: 'quality',
+            title: `Ready for QC Inspection: Job #${num}`,
+            message: `Stitching completed for Job #${num} (${lineItem.product || 'Apparel'}, ${lineItem.qty} pcs). Ready for AQL 1.0 quality check.`,
+            is_urgent: false,
+            created_at: nowStamp,
+          });
+        } catch {}
+      }
+
       // If QC logged rejected pieces, notify Owner & Coordinator immediately
       if (stageKey === 'quality' && Number(body.rejectedQty) > 0) {
         const noteSuffix = body.remarks ? ` — Notes: ${body.remarks}` : '';
