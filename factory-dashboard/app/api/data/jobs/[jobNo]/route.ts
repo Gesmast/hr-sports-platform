@@ -170,6 +170,7 @@ export async function PATCH(
 
       // If QC logged rejected pieces, notify Owner & Coordinator immediately
       if (stageKey === 'quality' && Number(body.rejectedQty) > 0) {
+        const noteSuffix = body.remarks ? ` — Notes: ${body.remarks}` : '';
         try {
           await sb.from('notifications').insert([
             {
@@ -179,7 +180,7 @@ export async function PATCH(
               job_id: lineItem.job_id,
               stage: 'quality',
               title: `QC Reject Alert: Job #${num} (${body.rejectedQty} pcs)`,
-              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'}). Decision needed: Rework or Write Off.`,
+              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'})${noteSuffix}. Decision needed: Rework or Write Off.`,
               is_urgent: true,
               created_at: nowStamp,
             },
@@ -190,7 +191,7 @@ export async function PATCH(
               job_id: lineItem.job_id,
               stage: 'quality',
               title: `QC Reject Decision Needed: Job #${num}`,
-              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'}).`,
+              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'})${noteSuffix}.`,
               is_urgent: true,
               created_at: nowStamp,
             },

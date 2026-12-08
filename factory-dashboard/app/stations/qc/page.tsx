@@ -56,6 +56,7 @@ interface QcJobCard {
   reworkQty: number;
   defectCategory: string;
   sourceDepartment: string;
+  remarks: string;
   responsiblePerson: string;
 }
 
@@ -125,6 +126,7 @@ export default function QualityControlPage() {
             reworkQty: Number(qcObj.reworkQty) || 0,
             defectCategory: qcObj.defectCategory || DEFECT_CATEGORIES[0],
             sourceDepartment: qcObj.sourceDepartment || SOURCE_DEPARTMENTS[0],
+            remarks: qcObj.remarks || '',
             responsiblePerson: qcObj.responsiblePerson || currentUser.name,
           });
         });
@@ -174,6 +176,7 @@ export default function QualityControlPage() {
       reworkQty: c.reworkQty || 0,
       defectCategory: c.defectCategory,
       sourceDepartment: c.sourceDepartment,
+      remarks: c.remarks || '',
       responsiblePerson: c.responsiblePerson || currentUser.name,
     };
   };
@@ -203,6 +206,17 @@ export default function QualityControlPage() {
       return;
     }
 
+    if (rejected > 0 && !(d.remarks || '').trim()) {
+      alert(
+        tr(
+          'Please specify the rejection reason / inspection notes when pieces are rejected.',
+          'پیسز ریجیکٹ ہونے پر برائے کرم وجہ اور تفصیل درج کریں۔',
+          'Pieces reject hone par rejection reason aur notes zaroor likhein.'
+        )
+      );
+      return;
+    }
+
     // Complete QC only when all pieces are checked & passed with zero open rework/rejects
     const isComplete = checked >= c.totalQty && rejected === 0 && rework === 0;
     const nextStatus = isComplete ? 'Complete' : 'In Process';
@@ -224,6 +238,7 @@ export default function QualityControlPage() {
           reworkQty: rework,
           defectCategory: rejected > 0 || rework > 0 ? d.defectCategory : null,
           sourceDepartment: rejected > 0 || rework > 0 ? d.sourceDepartment : null,
+          remarks: (d.remarks || '').trim() || null,
           responsiblePerson: d.responsiblePerson || currentUser.name,
           handoverTo: isComplete ? 'Clipping & Finishing' : undefined,
         }),
@@ -466,15 +481,22 @@ export default function QualityControlPage() {
                 {isOpen && (
                   <div className="p-4 sm:p-5 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/20 space-y-4 text-xs">
                     {c.rejectedQty > 0 && (
-                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                        <span>
-                          {tr(
-                            `${c.rejectedQty} pcs rejected — Owner & Coordinator have been alerted for Rework / Write-Off decision.`,
-                            `${c.rejectedQty} پیسز ریجیکٹ ہوئے — مالک اور کوآرڈینیٹر کو فیصلے کے لیے اطلاع دے دی گئی ہے۔`,
-                            `${c.rejectedQty} pcs reject — Owner aur Coordinator ko decision ke liye alert bhej diya gaya.`
-                          )}
-                        </span>
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-rose-800 dark:text-rose-200 font-semibold space-y-1">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 shrink-0" />
+                          <span>
+                            {tr(
+                              `${c.rejectedQty} pcs rejected (${c.defectCategory} • Source: ${c.sourceDepartment}) — Owner & Coordinator alerted.`,
+                              `${c.rejectedQty} پیسز ریجیکٹ ہوئے (${c.defectCategory}) — مالک اور کوآرڈینیٹر کو اطلاع دے دی گئی ہے۔`,
+                              `${c.rejectedQty} pcs reject (${c.defectCategory}) — Owner aur Coordinator ko alert bhej diya gaya.`
+                            )}
+                          </span>
+                        </div>
+                        {c.remarks && (
+                          <div className="text-[11px] font-normal pl-6 text-rose-700 dark:text-rose-300">
+                            {tr('Rejection Notes', 'ریجیکشن نوٹس', 'Rejection Notes')}: {c.remarks}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -578,6 +600,34 @@ export default function QualityControlPage() {
                         </div>
                       </div>
                     )}
+
+                    {/* Detailed Inspection / Rejection Notes */}
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase text-muted mb-1">
+                        {Number(d.rejectedQty) > 0
+                          ? tr(
+                              'Specific Rejection Reason & Inspector Notes *',
+                              'ریجیکشن کی تفصیلی وجہ اور انسپکٹر نوٹس *',
+                              'Rejection ki Tafseeli Wajah aur Notes *'
+                            )
+                          : tr(
+                              'Inspection Notes (Optional)',
+                              'معائنہ نوٹس (اختیاری)',
+                              'Inspection Notes (Optional)'
+                            )}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={d.remarks}
+                        onChange={(e) => updateDraft(c.lineItemId, c, { remarks: e.target.value })}
+                        placeholder={tr(
+                          'Describe exact defect location, seam/print issue, size affected, or corrective action needed...',
+                          'نقص کی صحیح جگہ، سلائی یا پرنٹ کا مسئلہ، یا متاثرہ سائز لکھیں...',
+                          'Defect ki jagah, silai/print ka masla ya affected size tafseel se likhein...'
+                        )}
+                        className="w-full px-3 py-2 rounded-xl border border-border bg-white dark:bg-slate-900 text-xs resize-none focus:outline-none focus:border-rose-400"
+                      />
+                    </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <Link
