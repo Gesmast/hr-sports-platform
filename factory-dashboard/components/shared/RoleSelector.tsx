@@ -65,6 +65,8 @@ export function RoleSelector({ compact = false, className = '' }: RoleSelectorPr
         return 'PRINTER';
       case 'aamir':
         return 'STORE';
+      case 'content_manager':
+        return 'CONTENT';
       default:
         return String(staff.role).toUpperCase();
     }

@@ -7,6 +7,7 @@ export type AppRole =
   | 'ashfaq'     // Quality Department
   | 'umair'      // Accounts & Quotation
   | 'aamir'      // Store & Materials
+  | 'content_manager' // Website & Catalog Content Manager
   | 'viewer';
 
 export type AttendanceStatus = 'online' | 'break' | 'offline';

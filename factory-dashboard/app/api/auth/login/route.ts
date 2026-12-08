@@ -11,6 +11,7 @@ function getRoleTitle(roleKey: string): string {
     ashfaq: 'Quality Department Lead (QC)',
     umair: 'Commercial & Accounts Lead',
     aamir: 'Store & Inventory Master',
+    content_manager: 'Website & Catalog Content Manager',
   };
   return titles[roleKey?.toLowerCase()] || 'Authorized Staff';
 }
@@ -24,6 +25,7 @@ function getDepartment(roleKey: string): string {
     ashfaq: 'Quality Assurance',
     umair: 'Commercials & Finance',
     aamir: 'Warehouse & Store',
+    content_manager: 'Website & Brand Content',
   };
   return depts[roleKey?.toLowerCase()] || 'Operations';
 }
@@ -141,14 +143,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const resolvedRole =
+      authData.user?.user_metadata?.role === 'content_manager' || trimmedEmail === 'content1@thehrsports.com'
+        ? 'content_manager'
+        : profile.role || 'owner';
+
     // 7. Password verified! Build user profile from verified database records
     const finalProfile = {
       id: profile.id,
       name: profile.full_name || trimmedEmail.split('@')[0],
       email: trimmedEmail,
-      role: profile.role || 'owner',
-      title: profile.title || getRoleTitle(profile.role),
-      department: profile.department || getDepartment(profile.role),
+      role: resolvedRole,
+      title: profile.title || getRoleTitle(resolvedRole),
+      department: profile.department || getDepartment(resolvedRole),
       permissions: profile.permissions || [],
       description: 'Authenticated database account',
     };

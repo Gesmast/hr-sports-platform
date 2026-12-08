@@ -118,6 +118,16 @@ export const PRESET_STAFF: StaffProfile[] = [
     permissions: ['station_cutting', 'marker_view'],
   },
   {
+    id: '1c092725-03e3-401a-a42c-858da8c7c657',
+    name: 'Content Manager',
+    email: 'content1@thehrsports.com',
+    role: 'content_manager',
+    title: 'Website & Catalog Manager',
+    department: 'Website & Brand Content',
+    description: '2D Apparel Catalog, Fabrics Library, Theme Editor, Policies, Settings & Promotions',
+    permissions: ['website_management', 'catalog', 'promotions'],
+  },
+  {
     id: 'a33fa6e0-1a83-4e48-9704-454bd022f01e',
     name: 'Ruban Ali',
     email: 'printing1@thehrsports.com',

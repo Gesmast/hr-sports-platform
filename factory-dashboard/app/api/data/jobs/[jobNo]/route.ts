@@ -147,6 +147,14 @@ export async function PATCH(
         ...currentStageData,
         status: newStatus,
         ...(body.completedQty !== undefined ? { completedQty: Number(body.completedQty) } : {}),
+        ...(body.checkedQty !== undefined ? { checkedQty: Number(body.checkedQty) } : {}),
+        ...(body.passedQty !== undefined ? { passedQty: Number(body.passedQty) } : {}),
+        ...(body.rejectedQty !== undefined ? { rejectedQty: Number(body.rejectedQty) } : {}),
+        ...(body.reworkQty !== undefined ? { reworkQty: Number(body.reworkQty) } : {}),
+        ...(body.defectCategory !== undefined ? { defectCategory: body.defectCategory } : {}),
+        ...(body.sourceDepartment !== undefined ? { sourceDepartment: body.sourceDepartment } : {}),
+        ...(body.trackingCarrier !== undefined ? { trackingCarrier: body.trackingCarrier } : {}),
+        ...(body.trackingNumber !== undefined ? { trackingNumber: body.trackingNumber } : {}),
         ...(body.responsiblePerson ? { responsiblePerson: body.responsiblePerson } : {}),
         ...(body.delayReason !== undefined ? { delayReason: body.delayReason } : {}),
         ...(body.handoverTo ? { handoverTo: body.handoverTo } : {}),
@@ -160,6 +168,36 @@ export async function PATCH(
         workCompleteAt: newStatus === 'Complete' ? (currentStageData.workCompleteAt || nowStamp) : null,
       };
 
+      // If QC logged rejected pieces, notify Owner & Coordinator immediately
+      if (stageKey === 'quality' && Number(body.rejectedQty) > 0) {
+        try {
+          await sb.from('notifications').insert([
+            {
+              target_role: 'owner',
+              event_type: 'qc_reject_alert',
+              job_no: num,
+              job_id: lineItem.job_id,
+              stage: 'quality',
+              title: `QC Reject Alert: Job #${num} (${body.rejectedQty} pcs)`,
+              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'}). Decision needed: Rework or Write Off.`,
+              is_urgent: true,
+              created_at: nowStamp,
+            },
+            {
+              target_role: 'hamza',
+              event_type: 'qc_reject_alert',
+              job_no: num,
+              job_id: lineItem.job_id,
+              stage: 'quality',
+              title: `QC Reject Decision Needed: Job #${num}`,
+              message: `${body.rejectedQty} pcs rejected in QC (${body.defectCategory || 'Defect'}, Source: ${body.sourceDepartment || 'Floor'}).`,
+              is_urgent: true,
+              created_at: nowStamp,
+            },
+          ]);
+        } catch {}
+      }
+
       const { data: updatedItem, error: updateErr } = await sb
         .from('job_line_items')
         .update({
@@ -171,6 +209,61 @@ export async function PATCH(
         .single();
 
       if (updateErr) throw updateErr;
+
+      // Automatically sync internal 10-stage floor progress to Customer Client Portal Order Tracking (5 clean milestones)
+      try {
+        const { data: linkedJob } = await sb
+          .from('jobs')
+          .select('order_id')
+          .eq('job_no', num)
+          .maybeSingle();
+
+        if (linkedJob?.order_id) {
+          const orderId = linkedJob.order_id;
+          let portalOrderStatus: string | null = null;
+          let portalMilestone: string | null = null;
+
+          if (['cutting', 'printing', 'heatTransfer', 'stitching'].includes(stageKey)) {
+            portalOrderStatus = 'in_production';
+            portalMilestone = 'production';
+          } else if (stageKey === 'quality') {
+            portalOrderStatus = 'quality_check';
+            portalMilestone = 'quality_check';
+          } else if (stageKey === 'packing') {
+            portalOrderStatus = 'packing';
+            portalMilestone = 'packing';
+          } else if (stageKey === 'dispatch' && newStatus === 'Complete') {
+            portalOrderStatus = 'shipped';
+            portalMilestone = 'shipped';
+          }
+
+          if (portalOrderStatus) {
+            await sb
+              .from('orders')
+              .update({
+                order_status: portalOrderStatus,
+                updated_at: nowStamp,
+              })
+              .eq('id', orderId);
+          }
+
+          if (portalMilestone) {
+            await sb.from('order_events').insert({
+              order_id: orderId,
+              event_type: 'stage_sync',
+              title:
+                stageKey === 'dispatch' && newStatus === 'Complete'
+                  ? `Order Shipped${body.trackingCarrier ? ` via ${body.trackingCarrier}` : ''}${body.trackingNumber ? ` (${body.trackingNumber})` : ''}`
+                  : `Production Update: ${portalMilestone.replace(/_/g, ' ')}`,
+              description:
+                stageKey === 'dispatch' && newStatus === 'Complete'
+                  ? `Your order has left our facility.${body.trackingNumber ? ` Tracking #: ${body.trackingNumber}` : ''}`
+                  : `Your order is currently in ${portalMilestone.replace(/_/g, ' ')}.`,
+              created_at: nowStamp,
+            });
+          }
+        }
+      } catch {}
 
       // If stage is updated, send customer progress notification (respecting owner toggles)
       if (newStatus === 'In Process' || newStatus === 'Complete') {
@@ -245,10 +338,21 @@ export async function PATCH(
       return NextResponse.json({ success: true, updatedItem });
     }
 
-    // 2. Update job metadata (priority, delivery date)
+    // 2. Update job metadata (priority, delivery date, quotation & billing)
     const updateData: any = {};
     if (priority) updateData.priority = priority;
     if (deliveryDate) updateData.delivery_date = deliveryDate;
+    if (body.quotation_no !== undefined) updateData.quotation_no = body.quotation_no;
+    if (body.quotation_status !== undefined) {
+      updateData.quotation_status = body.quotation_status;
+      if (body.quotation_status === 'Quoted') updateData.quotation_at = new Date().toISOString();
+      if (body.quotation_status === 'Approved') updateData.quotation_approval_at = new Date().toISOString();
+    }
+    if (body.invoice_no !== undefined) updateData.invoice_no = body.invoice_no;
+    if (body.billing_status !== undefined) {
+      updateData.billing_status = body.billing_status;
+      if (body.billing_status === 'Billed') updateData.billing_at = new Date().toISOString();
+    }
 
     if (Object.keys(updateData).length > 0) {
       updateData.updated_at = new Date().toISOString();

@@ -23,8 +23,97 @@ import { useRole } from '@/lib/auth/role-context';
 import { QuickPingButton } from '@/components/shared/QuickPingButton';
 
 interface VisualStationBoardProps {
-  station: 'printing' | 'heatTransfer';
+  station: 'cutting' | 'printing' | 'heatTransfer' | 'stitching' | 'packing' | 'dispatch';
 }
+
+const STATION_META: Record<
+  VisualStationBoardProps['station'],
+  {
+    code: string;
+    en: string;
+    ur: string;
+    ro: string;
+    subEn: string;
+    subUr: string;
+    subRo: string;
+    next: string;
+    issues: string[];
+    accent: 'indigo' | 'orange' | 'emerald' | 'blue' | 'purple' | 'teal';
+  }
+> = {
+  cutting: {
+    code: 'Station 01 • Cutting',
+    en: 'Fabric Cutting Floor Board',
+    ur: 'فیبرک کٹنگ فلور بورڈ',
+    ro: 'Fabric Cutting Board',
+    subEn: 'Marker planning, fabric lay cutting, and bundle handover to Printing / Stitching',
+    subUr: 'کپڑے کی کٹائی اور بنڈل کی اگلے مرحلے کو حوالگی',
+    subRo: 'Fabric cutting aur bundle handover',
+    next: 'Printing / Stitching',
+    issues: ['Fabric Short', 'Marker Revision', 'Cutting Machine Issue', 'Roll Defect'],
+    accent: 'blue',
+  },
+  printing: {
+    code: 'Station 02 • Sublimation',
+    en: 'Sublimation Printing Floor Board',
+    ur: 'سبلیمیشن پرنٹنگ فلور بورڈ',
+    ro: 'Sublimation Printing Board',
+    subEn: 'Visual batch cards — tap to start print runs, log completed pieces, and hand over to Heat Transfer',
+    subUr: 'بیچ شروع کریں، مکمل پیسز درج کریں، اور ہیٹ ٹرانسفر کو حوالہ کریں',
+    subRo: 'Batch shuru karein, pieces update karein aur Heat Transfer ko handover karein',
+    next: 'Heat Transfer',
+    issues: ['Paper Roll Empty', 'Ink / Head Clean', 'Artwork Revision', 'Machine Breakdown'],
+    accent: 'indigo',
+  },
+  heatTransfer: {
+    code: 'Station 03 • Rotary Press',
+    en: 'Heat Transfer Press Floor Board',
+    ur: 'ہیٹ ٹرانسفر پریس فلور بورڈ',
+    ro: 'Heat Transfer Press Board',
+    subEn: 'Visual rotary press board — track heat-transferred pieces, flag holds, and hand over to Stitching',
+    subUr: 'ہیٹ ٹرانسفر مکمل کریں، مسائل رپورٹ کریں، اور سلائی کو حوالہ کریں',
+    subRo: 'Heat transfer complete karein aur Stitching ko handover karein',
+    next: 'Stitching Floor',
+    issues: ['Temperature Calibration', 'Fabric Short', 'Print Reprint Needed', 'Press Breakdown'],
+    accent: 'orange',
+  },
+  stitching: {
+    code: 'Station 04 • Stitching',
+    en: 'Stitching & Sewing Floor Board',
+    ur: 'سلائی فلور بورڈ',
+    ro: 'Stitching Floor Board',
+    subEn: 'Track active sewing lines, log stitched pieces, and hand completed garments to Quality Control',
+    subUr: 'سلائی لائنز کی نگرانی کریں اور مکمل پیسز کوالٹی کو حوالہ کریں',
+    subRo: 'Stitching lines track karein aur Quality ko handover karein',
+    next: 'Quality (QC)',
+    issues: ['Thread / Trim Short', 'Machine Breakdown', 'Operator Absent', 'Pattern Issue'],
+    accent: 'emerald',
+  },
+  packing: {
+    code: 'Station 09 • Packing',
+    en: 'Polybag & Carton Packing Board',
+    ur: 'پیکنگ ڈیسک بورڈ',
+    ro: 'Packing Desk Board',
+    subEn: 'Size-wise polybagging, carton labeling, and handover to Final Dispatch Gate',
+    subUr: 'سائز کے مطابق پیکنگ، کارٹن لیبلنگ اور ڈسپیچ کو حوالگی',
+    subRo: 'Size-wise packing aur Dispatch ko handover',
+    next: 'Dispatch Gate',
+    issues: ['Polybag / Carton Short', 'Size Tag Missing', 'QC Recheck Needed', 'Label Delay'],
+    accent: 'purple',
+  },
+  dispatch: {
+    code: 'Station 10 • Dispatch',
+    en: 'Final Dispatch & Shipment Gate',
+    ur: 'حتمی ڈسپیچ اور شپمنٹ گیٹ',
+    ro: 'Final Dispatch Gate',
+    subEn: 'Enter courier carrier & tracking number, complete dispatch, and sync live status to Client Portal',
+    subUr: 'کوریئر اور ٹریکنگ نمبر درج کریں اور آرڈر روانہ کریں',
+    subRo: 'Courier aur tracking number enter karein aur dispatch karein',
+    next: 'Shipped to Client',
+    issues: ['Awaiting Courier Pickup', 'Balance Payment Hold', 'Customs / Invoice Pending', 'Address Verification'],
+    accent: 'teal',
+  },
+};
 
 interface StationBatchCard {
   jobId: string;
@@ -64,14 +153,18 @@ export function VisualStationBoard({ station }: VisualStationBoardProps) {
   const { currentUser, currentRole } = useRole();
   const tr = (en: string, ur: string, ro: string) => (isUrdu ? ur : isRoman ? ro : en);
 
-  const isPrinting = station === 'printing';
-  const nextStationName = isPrinting ? 'Heat Transfer' : 'Stitching Floor';
+  const meta = STATION_META[station];
+  const isPrinting = station === 'printing' || station === 'cutting' || station === 'packing';
+  const isDispatch = station === 'dispatch';
+  const nextStationName = meta.next;
 
   const [batches, setBatches] = useState<StationBatchCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, number>>({});
+  const [carrierDrafts, setCarrierDrafts] = useState<Record<string, string>>({});
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, string>>({});
   const [holdCardId, setHoldCardId] = useState<string | null>(null);
   const [busyCardId, setBusyCardId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -181,9 +274,7 @@ export function VisualStationBoard({ station }: VisualStationBoardProps) {
     [waitingCards, runningCards]
   );
 
-  const issueReasons = isPrinting
-    ? ['Paper Roll Empty', 'Ink / Head Clean', 'Artwork Revision', 'Machine Breakdown']
-    : ['Temperature Calibration', 'Fabric Short', 'Print Reprint Needed', 'Press Breakdown'];
+  const issueReasons = meta.issues;
 
   const handleUpdateStage = async (
     card: StationBatchCard,
@@ -205,6 +296,12 @@ export function VisualStationBoard({ station }: VisualStationBoardProps) {
           responsiblePerson: currentUser.name,
           delayReason: delayReason ?? null,
           handoverTo: targetStatus === 'Complete' ? nextStationName : undefined,
+          ...(isDispatch
+            ? {
+                trackingCarrier: carrierDrafts[card.lineItemId] || 'DHL Express',
+                trackingNumber: trackingDrafts[card.lineItemId] || '',
+              }
+            : {}),
         }),
       });
       if (res.ok) {
@@ -372,6 +469,23 @@ export function VisualStationBoard({ station }: VisualStationBoardProps) {
                   </button>
                 </div>
 
+                {isDispatch && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={carrierDrafts[card.lineItemId] || ''}
+                      onChange={(e) => setCarrierDrafts((p) => ({ ...p, [card.lineItemId]: e.target.value }))}
+                      placeholder={tr('Carrier (DHL/FedEx)', 'کوریئر', 'Carrier')}
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 text-xs"
+                    />
+                    <input
+                      value={trackingDrafts[card.lineItemId] || ''}
+                      onChange={(e) => setTrackingDrafts((p) => ({ ...p, [card.lineItemId]: e.target.value }))}
+                      placeholder={tr('Tracking #', 'ٹریکنگ نمبر', 'Tracking #')}
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-slate-50 dark:bg-slate-900 font-mono text-xs"
+                    />
+                  </div>
+                )}
+
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -466,20 +580,16 @@ export function VisualStationBoard({ station }: VisualStationBoardProps) {
               }`}
             >
               {isPrinting ? <Printer className="w-3 h-3" /> : <Flame className="w-3 h-3" />}
-              {isPrinting ? tr('Station 02 • Sublimation', 'اسٹیشن 02 • پرنٹنگ', 'Station 02 • Printing') : tr('Station 03 • Rotary Press', 'اسٹیشن 03 • ہیٹ ٹرانسفر', 'Station 03 • Heat Transfer')}
+              {meta.code}
             </span>
             <span>{karachiTime || '...'}</span>
             <span>• {totalRemainingPieces} pcs {tr('remaining', 'باقی', 'baaki')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5">
-            {isPrinting
-              ? tr('Sublimation Printing Floor Board', 'سبلیمیشن پرنٹنگ فلور بورڈ', 'Sublimation Printing Board')
-              : tr('Heat Transfer Press Floor Board', 'ہیٹ ٹرانسفر پریس فلور بورڈ', 'Heat Transfer Press Board')}
+            {tr(meta.en, meta.ur, meta.ro)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-            {isPrinting
-              ? tr('Visual batch cards — tap to start print runs, log completed pieces, and hand over to Heat Transfer', 'بیچ شروع کریں، مکمل پیسز درج کریں، اور ہیٹ ٹرانسفر کو حوالہ کریں', 'Batch shuru karein, pieces update karein aur Heat Transfer ko handover karein')
-              : tr('Visual rotary press board — track heat-transferred pieces, flag holds, and hand over to Stitching', 'ہیٹ ٹرانسفر مکمل کریں، مسائل رپورٹ کریں، اور سلائی کو حوالہ کریں', 'Heat transfer complete karein aur Stitching ko handover karein')}
+            {tr(meta.subEn, meta.subUr, meta.subRo)}
           </p>
         </div>
 

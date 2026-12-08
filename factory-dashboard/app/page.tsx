@@ -21,6 +21,7 @@ import AccountsPage from '@/app/accounts/page';
 import JobsPage from '@/app/jobs/page';
 import QcStationPage from '@/app/stations/qc/page';
 import StorePage from '@/app/store/page';
+import WebsiteCatalogPage from '@/app/website-management/catalog/page';
 import CuttingStationPage from '@/app/stations/cutting/page';
 import PrintingStationPage from '@/app/stations/printing/page';
 import HeatTransferStationPage from '@/app/stations/heat-transfer/page';
@@ -52,6 +53,7 @@ export default function RoleDashboardHomeRouter() {
   if (role === 'mubasher') return <ProductionInChargeDashboardView />;
   if (role === 'ashfaq') return <QcStationPage />;
   if (role === 'aamir' || role === 'store') return <StorePage />;
+  if (role === 'content_manager') return <WebsiteCatalogPage />;
   if (role === 'cutter') return <CuttingStationPage />;
   if (role === 'printer') return <PrintingStationPage />;
   if (role === 'heatpress' || role === 'heat_transfer') return <HeatTransferStationPage />;
